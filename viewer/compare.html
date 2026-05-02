@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>phonetic-avatar — comparaison multi-modèles</title>
+<style>
+  :root {
+    --paper: #fbf8f1;
+    --paper-2: #f3eee2;
+    --ink: #1a1a18;
+    --ink-3: #6a6557;
+    --line: #e4ddc9;
+    --teal: #1c4a52;
+    --terra: #c75a3c;
+    --moss: #5e6f47;
+    --danger: #b04a32;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  header {
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 142px;
+  }
+  header .title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  header h1 {
+    font: 600 18px ui-serif, Georgia, serif;
+    margin: 0;
+    color: var(--teal);
+  }
+  header .sub { color: var(--ink-3); font-size: 12px; }
+  header a { color: var(--teal); text-decoration: none; font-size: 12px; }
+  header a:hover { text-decoration: underline; }
+
+  .control-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .control-bar textarea {
+    flex: 1;
+    min-height: 38px;
+    max-height: 38px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+    background: white;
+    color: var(--ink);
+    resize: none;
+  }
+  .control-bar button {
+    font: inherit;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: white;
+    cursor: pointer;
+  }
+  .control-bar .speak-btn {
+    background: var(--teal);
+    color: white;
+    border-color: var(--teal);
+    font-weight: 600;
+  }
+  .control-bar .speak-btn:hover { background: #163a40; }
+  .control-bar .speak-btn:disabled { opacity: 0.6; cursor: wait; }
+  .control-bar .stop-btn { background: var(--danger); color: white; border-color: var(--danger); }
+  .control-bar label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .control-bar input[type=range] { width: 90px; accent-color: var(--teal); }
+  .control-bar .value {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--ink);
+    min-width: 30px;
+  }
+
+  .secondary-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .secondary-bar .layout-toggle {
+    display: flex;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .secondary-bar .layout-toggle button {
+    border: 0;
+    background: white;
+    padding: 4px 10px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .secondary-bar .layout-toggle button.active {
+    background: var(--teal);
+    color: white;
+  }
+  .secondary-bar .examples-inline {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .secondary-bar .examples-inline button {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-size: 11px;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+  .secondary-bar .examples-inline button:hover {
+    background: white;
+    color: var(--teal);
+    border-color: var(--teal);
+  }
+
+  main {
+    height: calc(100vh - 142px);
+    display: grid;
+    gap: 2px;
+    background: var(--line);
+    padding: 2px;
+  }
+  main.grid-2x2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  main.grid-1x4 { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; }
+  main.grid-2x1 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+
+  .slot {
+    background: var(--paper);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .slot-header {
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--line);
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .slot-header select {
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 2px 4px;
+    font: inherit;
+    font-size: 11px;
+    background: white;
+  }
+  .slot-header .conformity {
+    font-weight: 600;
+    font-size: 12px;
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+  .slot-header .conformity.full { background: #e0efe6; color: var(--moss); }
+  .slot-header .conformity.partial { background: #f3e3bd; color: #b88425; }
+  .slot-header .conformity.empty { background: #fae6df; color: var(--danger); }
+  .slot-header .conformity.idle { background: var(--paper); color: var(--ink-3); }
+  .slot iframe {
+    flex: 1;
+    width: 100%;
+    border: 0;
+  }
+
+  .progress-strip {
+    height: 3px;
+    background: var(--paper-2);
+    overflow: hidden;
+    margin-top: 4px;
+    border-radius: 2px;
+  }
+  .progress-strip .fill {
+    height: 100%;
+    background: var(--terra);
+    width: 0;
+    transition: width 0.05s linear;
+  }
+
+  .err {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    background: #fae6df;
+    color: var(--danger);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    max-width: 360px;
+    display: none;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-row">
+    <h1>phonetic-avatar — comparaison</h1>
+    <span class="sub">audio centralisé, animation parallèle sur N modèles</span>
+    <a href="./" style="margin-left: auto">← viewer simple</a>
+  </div>
+
+  <div class="control-bar">
+    <textarea id="speech-text">Bonjour, je m'appelle Logara.</textarea>
+    <button class="speak-btn" id="speak-btn">▶ Parler</button>
+    <button class="stop-btn" id="stop-btn">■</button>
+    <label>vitesse <input type="range" id="rate" min="0.5" max="1.5" step="0.05" value="0.85"/> <span class="value" id="rate-value">0.85</span></label>
+    <label>exag <input type="range" id="exag" min="0.5" max="2.5" step="0.05" value="1.0"/> <span class="value" id="exag-value">1.00</span></label>
+  </div>
+
+  <div class="secondary-bar">
+    <div class="layout-toggle" id="layout-toggle">
+      <button data-layout="grid-2x2" class="active">2×2</button>
+      <button data-layout="grid-1x4">1×4</button>
+      <button data-layout="grid-2x1">2×1</button>
+    </div>
+    <div class="examples-inline" id="examples-inline"></div>
+  </div>
+</header>
+
+<main id="main-grid" class="grid-2x2">
+  <div class="slot" data-slot="0">
+    <div class="slot-header">
+      <select data-slot-select="0"></select>
+      <span class="conformity idle" data-slot-conformity="0">—</span>
+    </div>
+    <iframe data-slot-frame="0"></iframe>
+  </div>
+  <div class="slot" data-slot="1">
+    <div class="slot-header">
+      <select data-slot-select="1"></select>
+      <span class="conformity idle" data-slot-conformity="1">—</span>
+    </div>
+    <iframe data-slot-frame="1"></iframe>
+  </div>
+  <div class="slot" data-slot="2">
+    <div class="slot-header">
+      <select data-slot-select="2"></select>
+      <span class="conformity idle" data-slot-conformity="2">—</span>
+    </div>
+    <iframe data-slot-frame="2"></iframe>
+  </div>
+  <div class="slot" data-slot="3">
+    <div class="slot-header">
+      <select data-slot-select="3"></select>
+      <span class="conformity idle" data-slot-conformity="3">—</span>
+    </div>
+    <iframe data-slot-frame="3"></iframe>
+  </div>
+</main>
+
+<div class="progress-strip" style="margin: 0;"><div class="fill" id="progress-fill"></div></div>
+<div class="err" id="err"></div>
+
+<script type="module">
+import { phonemize } from "../pipeline/g2p_fr.js";
+
+// ───────────── catalogue (doit matcher viewer/index.html) ─────────────
+
+const MODELS_CATALOG = [
+  { id: "brunette",  label: "Brunette · TalkingHead" },
+  { id: "avaturn",   label: "Avaturn (T2)" },
+  { id: "avatarsdk", label: "AvatarSDK (selfie)" },
+  { id: "facecap",   label: "facecap · Three.js" },
+];
+
+// ───────────── état global ─────────────
+
+const ALL_PARAMS = [
+  "jaw_open", "lip_protrusion", "lip_rounding", "lip_spread",
+  "lip_closure", "lip_bite",
+  "tongue_tip_height", "tongue_tip_advance",
+  "tongue_dorsum_height", "tongue_dorsum_backness",
+  "tongue_groove", "tongue_extended",
+  "velum_lower", "voicing",
+];
+
+let articulation = null;
+let blendmap = null;
+
+const slotState = [0, 1, 2, 3].map(i => ({
+  modelId: MODELS_CATALOG[i % MODELS_CATALOG.length].id,
+  iframe: null,
+  ready: false,
+}));
+
+let speakAbort = false;
+
+// ───────────── pipeline ─────────────
+
+function fillParams(sparse) {
+  const out = {};
+  for (const p of ALL_PARAMS) out[p] = +(sparse[p] ?? 0);
+  return out;
+}
+
+function applyExaggeration(params, factor, policy) {
+  const out = { ...params };
+  for (const k of policy.clamp_to_max_1 || []) out[k] = Math.min(1.0, out[k] ?? 0);
+  for (const k of policy.soft_clamp_at_1_5 || []) out[k] = Math.min(1.5, (out[k] ?? 0) * factor);
+  for (const k of policy.free_exaggeration || []) out[k] = (out[k] ?? 0) * factor;
+  return out;
+}
+
+function articulationToBlendshapes(params, blendmap) {
+  const out = {};
+  for (const [param, contributions] of Object.entries(blendmap.linear_map)) {
+    const v = params[param] ?? 0;
+    for (const [shape, coef] of Object.entries(contributions)) {
+      if (shape.startsWith("_")) continue;
+      out[shape] = (out[shape] ?? 0) + v * coef;
+    }
+  }
+  const dh = params.tongue_dorsum_height ?? 0;
+  const db = params.tongue_dorsum_backness ?? 0;
+  const th = params.tongue_tip_height ?? 0;
+  const ta = params.tongue_tip_advance ?? 0;
+  const vel = params.velum_lower ?? 0;
+  const cl = params.lip_closure ?? 0;
+  if (dh >= 0.6 && db >= 0.90) {
+    out.logara_tongueUvular = dh;
+    delete out.logara_tongueDorsumUp;
+  }
+  if (dh >= 0.7 && db <= 0.30) {
+    out.logara_tonguePalatal = Math.max(out.logara_tonguePalatal ?? 0, dh);
+  }
+  if (th >= 0.4 && th <= 0.7 && ta <= 0.5) {
+    out.logara_tongueRetract = Math.max(out.logara_tongueRetract ?? 0, 0.7);
+  }
+  out.logara_velumLift = Math.max(0.0, 1.0 - 2.0 * vel);
+  if (cl >= 0.8) out.jawOpen = Math.min(out.jawOpen ?? 0, 0.10);
+  out.mouthClose = 0;
+  for (const k in out) out[k] = Math.max(0.0, Math.min(1.0, out[k]));
+  return out;
+}
+
+function buildKeyframes(phonemesTimed, exag) {
+  const policy = blendmap.exaggeration_policy;
+  const keyframes = [];
+  const restParams = fillParams(articulation.rest_pose.params);
+  const restBlends = articulationToBlendshapes(restParams, blendmap);
+  keyframes.push({ time_ms: 0, blendshapes: restBlends });
+  for (const p of phonemesTimed) {
+    const entry = articulation.phonemes[p.phoneme];
+    if (!entry) continue;
+    const t_peak = (p.start_ms + p.end_ms) / 2;
+    let params = fillParams(entry.params);
+    params = applyExaggeration(params, exag, policy);
+    keyframes.push({ time_ms: t_peak, blendshapes: articulationToBlendshapes(params, blendmap) });
+  }
+  if (phonemesTimed.length) {
+    keyframes.push({ time_ms: phonemesTimed[phonemesTimed.length - 1].end_ms + 150, blendshapes: restBlends });
+  }
+  return keyframes;
+}
+
+function lerp(elapsedMs, keyframes) {
+  if (!keyframes.length) return {};
+  if (elapsedMs <= keyframes[0].time_ms) return keyframes[0].blendshapes;
+  if (elapsedMs >= keyframes[keyframes.length - 1].time_ms) return keyframes[keyframes.length - 1].blendshapes;
+  let prev = keyframes[0], next = keyframes[1];
+  for (let i = 0; i < keyframes.length - 1; i++) {
+    if (keyframes[i].time_ms <= elapsedMs && keyframes[i + 1].time_ms >= elapsedMs) {
+      prev = keyframes[i]; next = keyframes[i + 1]; break;
+    }
+  }
+  const span = next.time_ms - prev.time_ms;
+  if (span <= 0) return prev.blendshapes;
+  const a = (1 - Math.cos(Math.PI * (elapsedMs - prev.time_ms) / span)) / 2;
+  const all = new Set([...Object.keys(prev.blendshapes), ...Object.keys(next.blendshapes)]);
+  const out = {};
+  for (const k of all) {
+    out[k] = (prev.blendshapes[k] || 0) * (1 - a) + (next.blendshapes[k] || 0) * a;
+  }
+  return out;
+}
+
+// ───────────── broadcast aux iframes ─────────────
+
+function broadcast(message) {
+  for (const slot of slotState) {
+    if (slot.iframe?.contentWindow) {
+      slot.iframe.contentWindow.postMessage(message, "*");
+    }
+  }
+}
+
+// ───────────── speak (Web Speech audio + RAF broadcast) ─────────────
+
+let currentRafId = null;
+
+function speakAll(text) {
+  if (!articulation || !blendmap) {
+    showError("données pas chargées");
+    return;
+  }
+  speakAbort = false;
+  const exag = +document.getElementById("exag").value;
+  const rate = +document.getElementById("rate").value;
+
+  const items = phonemize(text);
+  if (!items.length) return;
+
+  const baseDur = articulation.default_durations_ms;
+  let cursor = 60;
+  const phonemesTimed = items.map((it, idx) => {
+    const entry = articulation.phonemes[it.phoneme];
+    const baseMs = entry ? (baseDur[entry.type] || 80) : 60;
+    const dur = baseMs / rate;
+    const item = { phoneme: it.phoneme, idx, start_ms: cursor, end_ms: cursor + dur };
+    cursor += dur;
+    return item;
+  });
+  const totalMs = cursor + 200;
+  const keyframes = buildKeyframes(phonemesTimed, exag);
+
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "fr-FR";
+  utter.rate = rate;
+
+  const speakBtn = document.getElementById("speak-btn");
+  speakBtn.disabled = true;
+
+  let startTime = performance.now();
+  utter.onstart = () => { startTime = performance.now(); };
+  utter.onend = () => {
+    setTimeout(() => {
+      cancelAnimationFrame(currentRafId);
+      currentRafId = null;
+      broadcast({ type: "rest" });
+      document.getElementById("progress-fill").style.width = "0%";
+      speakBtn.disabled = false;
+    }, 200);
+  };
+  utter.onerror = (e) => {
+    cancelAnimationFrame(currentRafId);
+    currentRafId = null;
+    speakBtn.disabled = false;
+    showError("erreur Web Speech: " + (e.error || "?"));
+  };
+
+  function tick() {
+    if (speakAbort) return;
+    const elapsed = performance.now() - startTime;
+    const blendshapes = lerp(elapsed, keyframes);
+    broadcast({ type: "apply_blendshapes", payload: blendshapes });
+    document.getElementById("progress-fill").style.width = Math.min(100, (elapsed / totalMs) * 100) + "%";
+    if (elapsed < totalMs + 300) currentRafId = requestAnimationFrame(tick);
+  }
+  currentRafId = requestAnimationFrame(tick);
+  speechSynthesis.speak(utter);
+}
+
+function stopAll() {
+  speakAbort = true;
+  speechSynthesis.cancel();
+  cancelAnimationFrame(currentRafId);
+  currentRafId = null;
+  broadcast({ type: "rest" });
+  document.getElementById("progress-fill").style.width = "0%";
+  document.getElementById("speak-btn").disabled = false;
+}
+
+// ───────────── init slots / iframes ─────────────
+
+function initSlots() {
+  for (let i = 0; i < 4; i++) {
+    const sel = document.querySelector(`[data-slot-select="${i}"]`);
+    sel.innerHTML = "";
+    for (const m of MODELS_CATALOG) {
+      const o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.label;
+      sel.appendChild(o);
+    }
+    sel.value = slotState[i].modelId;
+    sel.addEventListener("change", () => {
+      slotState[i].modelId = sel.value;
+      slotState[i].iframe.contentWindow.postMessage({ type: "load_model", payload: sel.value }, "*");
+      // reset conformité
+      const c = document.querySelector(`[data-slot-conformity="${i}"]`);
+      c.textContent = "…"; c.className = "conformity idle";
+    });
+
+    const iframe = document.querySelector(`[data-slot-frame="${i}"]`);
+    iframe.src = `./index.html?compact=1&model=${slotState[i].modelId}`;
+    slotState[i].iframe = iframe;
+  }
+}
+
+function bindLayoutToggle() {
+  const main = document.getElementById("main-grid");
+  document.querySelectorAll("#layout-toggle button").forEach(b => {
+    b.addEventListener("click", () => {
+      const target = b.dataset.layout;
+      document.querySelectorAll("#layout-toggle button").forEach(bb => bb.classList.toggle("active", bb === b));
+      main.className = target;
+      // Si 2x1, n'afficher que 2 slots
+      // Si 1x4, afficher 4 slots horizontalement
+      const slots = document.querySelectorAll(".slot");
+      if (target === "grid-2x1") {
+        slots.forEach((s, i) => s.style.display = i < 2 ? "" : "none");
+      } else {
+        slots.forEach(s => s.style.display = "");
+      }
+    });
+  });
+}
+
+// ───────────── examples ─────────────
+
+const EXAMPLES = [
+  "Bonjour, je m'appelle Logara.",
+  "Le chat boit du lait.",
+  "Papa va à la plage.",
+  "Comment tu t'appelles ?",
+  "Aujourd'hui il fait beau.",
+  "Le médecin écoute le patient.",
+  "Quatre, cinq, six, sept.",
+  "Trois petits enfants chantent.",
+];
+
+function bindExamples() {
+  const root = document.getElementById("examples-inline");
+  for (const e of EXAMPLES) {
+    const b = document.createElement("button");
+    b.textContent = e;
+    b.title = e;
+    b.addEventListener("click", () => {
+      document.getElementById("speech-text").value = e;
+      speakAll(e);
+    });
+    root.appendChild(b);
+  }
+}
+
+// ───────────── controls ─────────────
+
+function bindControls() {
+  document.getElementById("speak-btn").addEventListener("click", () => {
+    const text = document.getElementById("speech-text").value.trim();
+    if (text) speakAll(text);
+  });
+  document.getElementById("stop-btn").addEventListener("click", stopAll);
+  document.getElementById("speech-text").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      document.getElementById("speak-btn").click();
+    }
+  });
+  const rateInput = document.getElementById("rate");
+  rateInput.addEventListener("input", () => {
+    document.getElementById("rate-value").textContent = (+rateInput.value).toFixed(2);
+  });
+  const exagInput = document.getElementById("exag");
+  exagInput.addEventListener("input", () => {
+    document.getElementById("exag-value").textContent = (+exagInput.value).toFixed(2);
+    broadcast({ type: "set_exag", payload: +exagInput.value });
+  });
+}
+
+// ───────────── error display ─────────────
+
+function showError(msg) {
+  const el = document.getElementById("err");
+  el.textContent = msg;
+  el.style.display = "block";
+  setTimeout(() => { el.style.display = "none"; }, 4000);
+}
+
+// ───────────── init ─────────────
+
+async function init() {
+  try {
+    [articulation, blendmap] = await Promise.all([
+      fetch("../data/phoneme_to_articulation.json").then(r => r.json()),
+      fetch("../data/articulation_to_blendshapes.json").then(r => r.json()),
+    ]);
+  } catch (e) {
+    showError("JSON load failed. python -m http.server requis.");
+    return;
+  }
+  initSlots();
+  bindControls();
+  bindLayoutToggle();
+  bindExamples();
+}
+
+init();
+</script>
+
+</body>
+</html>

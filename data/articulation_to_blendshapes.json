@@ -1,0 +1,110 @@
+{
+  "version": "0.1.0-draft",
+  "description": "Mapping des 14 paramètres articulatoires vers les blendshapes ARKit (52) + extension logara_* (14). Couvre 80% des cas via une matrice linéaire ; les combinaisons non-orthogonales (uvulaire, palatal, retract) sont résolues par règles côté pipeline.",
+  "target_morph_set": "ARKit 52 standard + logara_* (CDC_MODELE_3D.md § 6.4)",
+  "linear_map": {
+    "jaw_open": {
+      "jawOpen": 1.0
+    },
+    "lip_protrusion": {
+      "mouthPucker": 1.0
+    },
+    "lip_rounding": {
+      "mouthFunnel": 1.0
+    },
+    "lip_spread": {
+      "mouthSmileLeft": 0.5,
+      "mouthSmileRight": 0.5,
+      "mouthStretchLeft": 0.3,
+      "mouthStretchRight": 0.3
+    },
+    "lip_closure": {
+      "logara_lipPressTight": 1.0
+    },
+    "lip_bite": {
+      "logara_lipBite": 1.0
+    },
+    "tongue_tip_height": {
+      "logara_tongueTipUp": 1.0
+    },
+    "tongue_tip_advance": {
+      "_resolved_by_rule": "tongue_tip_advance n'a pas de blendshape direct ; module l'effet de tongue_tip_height (cf. règle tongue_retract)"
+    },
+    "tongue_dorsum_height": {
+      "logara_tongueDorsumUp": 1.0
+    },
+    "tongue_dorsum_backness": {
+      "_resolved_by_rule": "module la cible (palatal vs vélaire vs uvulaire) — cf. règles dorsum_palatal et uvular_R"
+    },
+    "tongue_groove": {
+      "logara_tongueGroove": 1.0
+    },
+    "tongue_extended": {
+      "logara_tongueExtended": 1.0,
+      "tongueOut": 0.6
+    },
+    "velum_lower": {
+      "logara_velumLower": 1.0
+    },
+    "voicing": {
+      "_non_visual": "info phonologique, ne pilote aucun blendshape en V0"
+    }
+  },
+  "non_linear_rules": [
+    {
+      "name": "uvular_R",
+      "comment": "Le /ʁ/ français nécessite logara_tongueUvular plutôt que logara_tongueDorsumUp standard. Seuil 0.90 pour exclure /u/ /w/ qui sont vélaires (backness 0.85).",
+      "condition": "tongue_dorsum_height >= 0.6 AND tongue_dorsum_backness >= 0.90",
+      "actions": {
+        "set": { "logara_tongueUvular": "tongue_dorsum_height" },
+        "suppress": ["logara_tongueDorsumUp"]
+      }
+    },
+    {
+      "name": "dorsum_palatal",
+      "comment": "Pour /j/, /ɲ/, /i/ : dorsum bombé contre palais dur (avant) → logara_tonguePalatal en plus.",
+      "condition": "tongue_dorsum_height >= 0.7 AND tongue_dorsum_backness <= 0.30",
+      "actions": {
+        "add": { "logara_tonguePalatal": "tongue_dorsum_height" }
+      }
+    },
+    {
+      "name": "tongue_retract_chuintante",
+      "comment": "Pour /ʃ/ /ʒ/ : pointe rétractée + body relevé → logara_tongueRetract.",
+      "condition": "tongue_tip_height >= 0.4 AND tongue_tip_height <= 0.7 AND tongue_tip_advance <= 0.5",
+      "actions": {
+        "add": { "logara_tongueRetract": 0.7 }
+      }
+    },
+    {
+      "name": "velum_complement",
+      "comment": "Par défaut le voile reste levé pour empêcher l'air de fuir par le nez (oral). logara_velumLift compense l'inverse de velum_lower.",
+      "condition": "always",
+      "actions": {
+        "set": { "logara_velumLift": "max(0, 1 - 2 * velum_lower)" }
+      }
+    },
+    {
+      "name": "lip_closure_implies_jaw_close",
+      "comment": "Lèvres fermées impliquent mâchoire quasi fermée. Si lip_closure haut mais jaw_open haut, on contre-balance.",
+      "condition": "lip_closure >= 0.8",
+      "actions": {
+        "clamp_max": { "jawOpen": 0.10 }
+      }
+    },
+    {
+      "name": "avoid_mouthClose_bug",
+      "comment": "Le morph ARKit mouthClose distord le visage en duck-beak (bug connu cf. CDC § 6.3). On utilise EXCLUSIVEMENT logara_lipPressTight pour la fermeture, mouthClose reste à 0.",
+      "condition": "always",
+      "actions": {
+        "set": { "mouthClose": 0.0 }
+      }
+    }
+  ],
+  "exaggeration_policy": {
+    "description": "Quand un facteur d'exagération > 1.0 est appliqué, certains params doivent être protégés du dépassement.",
+    "clamp_to_max_1": ["lip_closure", "lip_bite", "velum_lower", "voicing"],
+    "soft_clamp_at_1_5": ["tongue_tip_height", "tongue_dorsum_height"],
+    "free_exaggeration": ["jaw_open", "lip_protrusion", "lip_rounding", "lip_spread", "tongue_groove", "tongue_extended"]
+  }
+}

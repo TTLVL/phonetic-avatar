@@ -1,0 +1,239 @@
+{
+  "version": "0.1.0-draft",
+  "language": "fr-FR",
+  "validation_status": "DRAFT — valeurs basées sur phonétique articulatoire académique, NON validées par orthophoniste clinicien",
+  "convention": {
+    "scale": "0..1 où 0 = neutre/absent, 1 = position max naturelle",
+    "exaggeration": "facteur d'amplification appliqué côté pipeline (×1.0 = naturel, ×1.5 = pédagogique, ×2.0 = caricature). Les params peuvent dépasser 1.0 — le mapping vers blendshapes les clamp si besoin.",
+    "sparse": "seuls les params non-zero sont listés. Les autres = 0 par défaut.",
+    "voicing": "info phonologique (0/1), non-articulatoire visuel direct mais utile pour ajout futur d'effets (cordes vocales, vibration)."
+  },
+  "sources": [
+    "Léon P. (2007), Phonétisme et prononciations du français — tableau articulatoire",
+    "IPA Chart 2020 (International Phonetic Association)",
+    "Borel-Maisonny S. (1960), méthode phonétique et gestuelle — planches articulatoires",
+    "VocalTractLab (Birkholz, TU Dresden) — paramètres articulatoires de référence pour synthèse FR",
+    "Wioland F. (1991), Prononcer les mots du français — modes articulatoires"
+  ],
+  "params_order": [
+    "jaw_open",
+    "lip_protrusion",
+    "lip_rounding",
+    "lip_spread",
+    "lip_closure",
+    "lip_bite",
+    "tongue_tip_height",
+    "tongue_tip_advance",
+    "tongue_dorsum_height",
+    "tongue_dorsum_backness",
+    "tongue_groove",
+    "tongue_extended",
+    "velum_lower",
+    "voicing"
+  ],
+  "rest_pose": {
+    "description": "Pose neutre : bouche entrouverte 1-2 mm, lèvres détendues, langue plate, voile mi-relevé pour respiration",
+    "params": {
+      "jaw_open": 0.05,
+      "velum_lower": 0.30
+    },
+    "duration_ms": 150
+  },
+  "default_durations_ms": {
+    "vowel_oral": 95,
+    "vowel_nasal": 110,
+    "semi_vowel": 60,
+    "stop": 75,
+    "nasal_consonant": 80,
+    "fricative": 110,
+    "liquid": 70,
+    "schwa": 60
+  },
+  "phonemes": {
+    "i": {
+      "ipa": "i", "example": "qui", "type": "vowel_oral",
+      "description": "antérieure fermée non arrondie",
+      "params": { "jaw_open": 0.10, "lip_spread": 0.50, "tongue_tip_height": 0.30, "tongue_dorsum_height": 0.85, "tongue_dorsum_backness": 0.15, "voicing": 1 }
+    },
+    "e": {
+      "ipa": "e", "example": "thé", "type": "vowel_oral",
+      "description": "antérieure mi-fermée non arrondie",
+      "params": { "jaw_open": 0.25, "lip_spread": 0.30, "tongue_dorsum_height": 0.65, "tongue_dorsum_backness": 0.20, "voicing": 1 }
+    },
+    "E": {
+      "ipa": "ɛ", "example": "fait", "type": "vowel_oral",
+      "description": "antérieure mi-ouverte non arrondie",
+      "params": { "jaw_open": 0.45, "lip_spread": 0.15, "tongue_dorsum_height": 0.45, "tongue_dorsum_backness": 0.25, "voicing": 1 }
+    },
+    "a": {
+      "ipa": "a", "example": "patte", "type": "vowel_oral",
+      "description": "antérieure ouverte",
+      "params": { "jaw_open": 0.75, "tongue_dorsum_height": 0.15, "tongue_dorsum_backness": 0.35, "voicing": 1 }
+    },
+    "A": {
+      "ipa": "ɑ", "example": "pâte", "type": "vowel_oral",
+      "description": "postérieure ouverte",
+      "params": { "jaw_open": 0.75, "tongue_dorsum_height": 0.15, "tongue_dorsum_backness": 0.65, "voicing": 1 }
+    },
+    "O": {
+      "ipa": "ɔ", "example": "porte", "type": "vowel_oral",
+      "description": "postérieure mi-ouverte arrondie",
+      "params": { "jaw_open": 0.50, "lip_protrusion": 0.30, "lip_rounding": 0.55, "tongue_dorsum_height": 0.40, "tongue_dorsum_backness": 0.75, "voicing": 1 }
+    },
+    "o": {
+      "ipa": "o", "example": "pot", "type": "vowel_oral",
+      "description": "postérieure mi-fermée arrondie",
+      "params": { "jaw_open": 0.30, "lip_protrusion": 0.55, "lip_rounding": 0.75, "tongue_dorsum_height": 0.65, "tongue_dorsum_backness": 0.80, "voicing": 1 }
+    },
+    "u": {
+      "ipa": "u", "example": "fou", "type": "vowel_oral",
+      "description": "postérieure fermée arrondie",
+      "params": { "jaw_open": 0.15, "lip_protrusion": 0.85, "lip_rounding": 0.90, "tongue_dorsum_height": 0.85, "tongue_dorsum_backness": 0.85, "voicing": 1 }
+    },
+    "y": {
+      "ipa": "y", "example": "pu", "type": "vowel_oral",
+      "description": "antérieure fermée arrondie",
+      "params": { "jaw_open": 0.15, "lip_protrusion": 0.75, "lip_rounding": 0.85, "tongue_dorsum_height": 0.85, "tongue_dorsum_backness": 0.20, "voicing": 1 }
+    },
+    "2": {
+      "ipa": "ø", "example": "peu", "type": "vowel_oral",
+      "description": "antérieure mi-fermée arrondie",
+      "params": { "jaw_open": 0.25, "lip_protrusion": 0.55, "lip_rounding": 0.65, "tongue_dorsum_height": 0.65, "tongue_dorsum_backness": 0.25, "voicing": 1 }
+    },
+    "9": {
+      "ipa": "œ", "example": "peur", "type": "vowel_oral",
+      "description": "antérieure mi-ouverte arrondie",
+      "params": { "jaw_open": 0.45, "lip_protrusion": 0.35, "lip_rounding": 0.50, "tongue_dorsum_height": 0.45, "tongue_dorsum_backness": 0.30, "voicing": 1 }
+    },
+    "@": {
+      "ipa": "ə", "example": "le", "type": "schwa",
+      "description": "schwa centrale neutre, e muet",
+      "params": { "jaw_open": 0.30, "lip_protrusion": 0.15, "lip_rounding": 0.20, "tongue_dorsum_height": 0.40, "tongue_dorsum_backness": 0.50, "voicing": 1 }
+    },
+    "a~": {
+      "ipa": "ɑ̃", "example": "an", "type": "vowel_nasal",
+      "description": "postérieure ouverte nasalisée",
+      "params": { "jaw_open": 0.65, "lip_protrusion": 0.10, "lip_rounding": 0.20, "tongue_dorsum_height": 0.20, "tongue_dorsum_backness": 0.65, "velum_lower": 1.0, "voicing": 1 }
+    },
+    "e~": {
+      "ipa": "ɛ̃", "example": "in", "type": "vowel_nasal",
+      "description": "antérieure mi-ouverte nasalisée",
+      "params": { "jaw_open": 0.45, "lip_spread": 0.10, "tongue_dorsum_height": 0.45, "tongue_dorsum_backness": 0.30, "velum_lower": 1.0, "voicing": 1 }
+    },
+    "o~": {
+      "ipa": "ɔ̃", "example": "on", "type": "vowel_nasal",
+      "description": "postérieure mi-ouverte arrondie nasalisée",
+      "params": { "jaw_open": 0.40, "lip_protrusion": 0.45, "lip_rounding": 0.65, "tongue_dorsum_height": 0.50, "tongue_dorsum_backness": 0.75, "velum_lower": 1.0, "voicing": 1 }
+    },
+    "9~": {
+      "ipa": "œ̃", "example": "un", "type": "vowel_nasal",
+      "description": "antérieure mi-ouverte arrondie nasalisée",
+      "params": { "jaw_open": 0.45, "lip_protrusion": 0.35, "lip_rounding": 0.45, "tongue_dorsum_height": 0.45, "tongue_dorsum_backness": 0.30, "velum_lower": 1.0, "voicing": 1 }
+    },
+    "j": {
+      "ipa": "j", "example": "yeux", "type": "semi_vowel",
+      "description": "semi-voyelle palatale",
+      "params": { "jaw_open": 0.15, "lip_spread": 0.30, "tongue_dorsum_height": 0.90, "tongue_dorsum_backness": 0.20, "voicing": 1 }
+    },
+    "w": {
+      "ipa": "w", "example": "oui", "type": "semi_vowel",
+      "description": "semi-voyelle labio-vélaire",
+      "params": { "jaw_open": 0.15, "lip_protrusion": 0.85, "lip_rounding": 0.90, "tongue_dorsum_height": 0.85, "tongue_dorsum_backness": 0.85, "voicing": 1 }
+    },
+    "H": {
+      "ipa": "ɥ", "example": "huit", "type": "semi_vowel",
+      "description": "semi-voyelle labio-palatale",
+      "params": { "jaw_open": 0.15, "lip_protrusion": 0.75, "lip_rounding": 0.85, "tongue_dorsum_height": 0.90, "tongue_dorsum_backness": 0.20, "voicing": 1 }
+    },
+    "p": {
+      "ipa": "p", "example": "pas", "type": "stop",
+      "description": "occlusive bilabiale sourde",
+      "params": { "jaw_open": 0.05, "lip_closure": 1.0, "voicing": 0 }
+    },
+    "b": {
+      "ipa": "b", "example": "bas", "type": "stop",
+      "description": "occlusive bilabiale voisée",
+      "params": { "jaw_open": 0.05, "lip_closure": 1.0, "voicing": 1 }
+    },
+    "t": {
+      "ipa": "t", "example": "tas", "type": "stop",
+      "description": "occlusive dento-alvéolaire sourde",
+      "params": { "jaw_open": 0.20, "tongue_tip_height": 0.95, "tongue_tip_advance": 0.85, "voicing": 0 }
+    },
+    "d": {
+      "ipa": "d", "example": "dame", "type": "stop",
+      "description": "occlusive dento-alvéolaire voisée",
+      "params": { "jaw_open": 0.20, "tongue_tip_height": 0.95, "tongue_tip_advance": 0.85, "voicing": 1 }
+    },
+    "k": {
+      "ipa": "k", "example": "car", "type": "stop",
+      "description": "occlusive vélaire sourde",
+      "params": { "jaw_open": 0.25, "tongue_dorsum_height": 0.95, "tongue_dorsum_backness": 0.75, "voicing": 0 }
+    },
+    "g": {
+      "ipa": "ɡ", "example": "gare", "type": "stop",
+      "description": "occlusive vélaire voisée",
+      "params": { "jaw_open": 0.25, "tongue_dorsum_height": 0.95, "tongue_dorsum_backness": 0.75, "voicing": 1 }
+    },
+    "m": {
+      "ipa": "m", "example": "ma", "type": "nasal_consonant",
+      "description": "nasale bilabiale",
+      "params": { "jaw_open": 0.05, "lip_closure": 1.0, "velum_lower": 1.0, "voicing": 1 }
+    },
+    "n": {
+      "ipa": "n", "example": "non", "type": "nasal_consonant",
+      "description": "nasale alvéolaire",
+      "params": { "jaw_open": 0.20, "tongue_tip_height": 0.95, "tongue_tip_advance": 0.85, "velum_lower": 1.0, "voicing": 1 }
+    },
+    "J": {
+      "ipa": "ɲ", "example": "agneau", "type": "nasal_consonant",
+      "description": "nasale palatale",
+      "params": { "jaw_open": 0.20, "tongue_dorsum_height": 0.85, "tongue_dorsum_backness": 0.20, "velum_lower": 1.0, "voicing": 1 }
+    },
+    "N": {
+      "ipa": "ŋ", "example": "parking", "type": "nasal_consonant",
+      "description": "nasale vélaire (emprunts)",
+      "params": { "jaw_open": 0.25, "tongue_dorsum_height": 0.95, "tongue_dorsum_backness": 0.80, "velum_lower": 1.0, "voicing": 1 }
+    },
+    "f": {
+      "ipa": "f", "example": "feu", "type": "fricative",
+      "description": "fricative labio-dentale sourde",
+      "params": { "jaw_open": 0.10, "lip_bite": 0.85, "voicing": 0 }
+    },
+    "v": {
+      "ipa": "v", "example": "vous", "type": "fricative",
+      "description": "fricative labio-dentale voisée",
+      "params": { "jaw_open": 0.10, "lip_bite": 0.85, "voicing": 1 }
+    },
+    "s": {
+      "ipa": "s", "example": "si", "type": "fricative",
+      "description": "fricative alvéolaire sourde (sifflante)",
+      "params": { "jaw_open": 0.10, "lip_spread": 0.10, "tongue_tip_height": 0.80, "tongue_tip_advance": 0.65, "tongue_groove": 0.85, "voicing": 0 }
+    },
+    "z": {
+      "ipa": "z", "example": "zèbre", "type": "fricative",
+      "description": "fricative alvéolaire voisée (sifflante)",
+      "params": { "jaw_open": 0.10, "lip_spread": 0.10, "tongue_tip_height": 0.80, "tongue_tip_advance": 0.65, "tongue_groove": 0.85, "voicing": 1 }
+    },
+    "S": {
+      "ipa": "ʃ", "example": "chat", "type": "fricative",
+      "description": "fricative post-alvéolaire sourde (chuintante)",
+      "params": { "jaw_open": 0.20, "lip_protrusion": 0.35, "lip_rounding": 0.45, "tongue_tip_height": 0.55, "tongue_tip_advance": 0.40, "tongue_dorsum_height": 0.55, "voicing": 0 }
+    },
+    "Z": {
+      "ipa": "ʒ", "example": "jeu", "type": "fricative",
+      "description": "fricative post-alvéolaire voisée (chuintante)",
+      "params": { "jaw_open": 0.20, "lip_protrusion": 0.35, "lip_rounding": 0.45, "tongue_tip_height": 0.55, "tongue_tip_advance": 0.40, "tongue_dorsum_height": 0.55, "voicing": 1 }
+    },
+    "l": {
+      "ipa": "l", "example": "loup", "type": "liquid",
+      "description": "liquide alvéolaire latérale",
+      "params": { "jaw_open": 0.20, "tongue_tip_height": 0.90, "tongue_tip_advance": 0.85, "voicing": 1 }
+    },
+    "R": {
+      "ipa": "ʁ", "example": "rouge", "type": "liquid",
+      "description": "liquide dorso-uvulaire fricative",
+      "params": { "jaw_open": 0.30, "tongue_dorsum_height": 0.75, "tongue_dorsum_backness": 0.95, "voicing": 1 }
+    }
+  }
+}

@@ -1,0 +1,2588 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>phonetic-avatar — viewer V0.2</title>
+<style>
+  :root {
+    --paper: #fbf8f1;
+    --paper-2: #f3eee2;
+    --ink: #1a1a18;
+    --ink-3: #6a6557;
+    --line: #e4ddc9;
+    --teal: #1c4a52;
+    --terra: #c75a3c;
+    --moss: #5e6f47;
+    --indigo: #3b4a6b;
+    --ochre: #c98a2b;
+    --success: #4a7a5a;
+    --danger: #b04a32;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+  header {
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 20px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    height: 50px;
+  }
+  header h1 {
+    font: 600 18px ui-serif, Georgia, serif;
+    margin: 0;
+    color: var(--teal);
+  }
+  header .sub { color: var(--ink-3); font-size: 12px; }
+  header .status {
+    margin-left: auto;
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    background: var(--ochre);
+    color: white;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 320px 1fr 340px;
+    height: calc(100vh - 50px);
+  }
+  .panel { padding: 16px; overflow-y: auto; }
+  .panel-left { background: var(--paper-2); border-right: 1px solid var(--line); }
+  .panel-center {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+    position: relative;
+  }
+  .panel-right { background: var(--paper); border-left: 1px solid var(--line); }
+
+  h2 {
+    font: 600 12px ui-sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+    margin: 0 0 10px 0;
+  }
+  .group { margin-bottom: 20px; }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-size: 12px;
+  }
+  .row label { flex: 0 0 130px; color: var(--ink); }
+  .row input[type=range] { flex: 1; accent-color: var(--teal); }
+  .row .value {
+    flex: 0 0 38px;
+    text-align: right;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  select, button, input[type=file] {
+    font: inherit;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  select { width: 100%; }
+  button:hover { background: var(--paper); }
+  button.primary {
+    background: var(--teal);
+    color: white;
+    border-color: var(--teal);
+  }
+  button.primary:hover { background: #163a40; }
+  button.subtle {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--ink-3);
+    font-size: 11px;
+  }
+
+  .exag-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 14px;
+  }
+  .exag-value {
+    font: 600 24px ui-serif, Georgia, serif;
+    color: var(--terra);
+    text-align: center;
+  }
+  .exag-label {
+    text-align: center;
+    color: var(--ink-3);
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+
+  .blend-list { display: grid; gap: 3px; }
+  .blend-row {
+    display: grid;
+    grid-template-columns: 180px 1fr 42px;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    padding: 3px 0;
+  }
+  .blend-row.zero { opacity: 0.25; }
+  .blend-row.logara .name { color: var(--terra); font-weight: 600; }
+  .blend-row.arkit .name { color: var(--teal); }
+  .blend-row.missing { background: rgba(176,74,50,0.10); padding-left: 4px; border-radius: 2px; }
+  .blend-row .name { font-family: ui-monospace, monospace; }
+  .bar { height: 12px; background: var(--paper-2); border-radius: 2px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--teal); transition: width 0.12s ease-out; }
+  .blend-row.logara .bar-fill { background: var(--terra); }
+  .blend-row .val {
+    text-align: right;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--ink-3);
+  }
+
+  .phoneme-info {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin: 10px 0;
+  }
+  .phoneme-info .ipa {
+    font: 600 20px ui-serif, Georgia, serif;
+    color: var(--teal);
+    margin-right: 6px;
+  }
+  .phoneme-info .desc { color: var(--ink-3); font-style: italic; font-size: 11px; }
+
+  .legend {
+    display: flex;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--ink-3);
+    margin-bottom: 8px;
+  }
+  .legend .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .legend .arkit { background: var(--teal); }
+  .legend .logara { background: var(--terra); }
+
+  .demo-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .demo-list button { padding: 4px 6px; font-size: 11px; }
+
+  /* — viewer 3D — */
+  #canvas-3d {
+    flex: 1;
+    width: 100%;
+    display: block;
+    background: linear-gradient(180deg, #f3eee2 0%, #e8e0c8 100%);
+  }
+  .viewer-toolbar {
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .viewer-toolbar .spacer { flex: 1; }
+  .viewer-toolbar .model-name {
+    color: var(--ink-3);
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+  }
+  .drop-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(28,74,82,0.08);
+    border: 3px dashed var(--teal);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: var(--teal);
+    font: 600 18px ui-serif, Georgia, serif;
+    z-index: 10;
+  }
+  .drop-overlay.active { display: flex; }
+  .empty-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-3);
+    text-align: center;
+    pointer-events: none;
+    padding: 40px;
+  }
+  .empty-hint h3 {
+    font: 600 16px ui-serif, Georgia, serif;
+    color: var(--ink);
+    margin: 0 0 8px 0;
+  }
+  .empty-hint p { margin: 4px 0; font-size: 12px; }
+  .empty-hint .hint-actions {
+    margin-top: 16px;
+    pointer-events: auto;
+    display: flex;
+    gap: 8px;
+    flex-direction: column;
+    align-items: center;
+  }
+  .empty-hint button { pointer-events: auto; }
+
+  /* — model status — */
+  .model-status {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 14px;
+  }
+  .conformity {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .conformity .score {
+    font: 600 22px ui-serif, Georgia, serif;
+  }
+  .score.full { color: var(--success); }
+  .score.partial { color: var(--ochre); }
+  .score.empty { color: var(--danger); }
+  .conformity .label { color: var(--ink-3); font-size: 11px; }
+  .morph-bars { display: grid; gap: 4px; margin-top: 6px; }
+  .morph-bar {
+    display: grid;
+    grid-template-columns: 80px 1fr 50px;
+    gap: 6px;
+    font-size: 10px;
+    align-items: center;
+  }
+  .morph-bar .label { color: var(--ink-3); }
+  .morph-bar .progress { height: 6px; background: var(--paper-2); border-radius: 1px; overflow: hidden; }
+  .morph-bar .progress-fill { height: 100%; }
+  .morph-bar.arkit .progress-fill { background: var(--teal); }
+  .morph-bar.logara .progress-fill { background: var(--terra); }
+  .morph-bar .count {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--ink-3);
+    text-align: right;
+  }
+
+  details summary {
+    cursor: pointer;
+    color: var(--ink-3);
+    font-size: 11px;
+    user-select: none;
+    padding: 4px 0;
+  }
+  details ul {
+    list-style: none;
+    padding: 0;
+    margin: 4px 0;
+    font-size: 10px;
+    font-family: ui-monospace, monospace;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  details li { padding: 2px 8px; color: var(--ink-3); }
+  details li.missing { color: var(--danger); }
+  details li.found { color: var(--success); }
+
+  .err {
+    color: var(--danger);
+    background: #fae6df;
+    padding: 8px;
+    border-radius: 4px;
+    margin: 8px 0;
+    font-size: 11px;
+  }
+  .help-text {
+    color: var(--ink-3);
+    font-size: 11px;
+    margin: 6px 0;
+  }
+
+  /* — model card — */
+  .model-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .model-card .name {
+    font: 600 13px ui-serif, Georgia, serif;
+    color: var(--teal);
+    margin: 0 0 4px 0;
+  }
+  .model-card .meta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 8px;
+    font-size: 11px;
+  }
+  .model-card .meta .k { color: var(--ink-3); }
+  .model-card .meta .v { color: var(--ink); }
+  .model-card .badges {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 500;
+    border: 1px solid var(--line);
+  }
+  .badge.license-mit, .badge.license-cc0, .badge.license-apache { background: #e0efe6; color: var(--success); border-color: var(--success); }
+  .badge.license-cc-by-nc, .badge.license-restricted { background: #fae6df; color: var(--danger); border-color: var(--danger); }
+  .badge.license-eula { background: #f3e3bd; color: var(--ochre); border-color: var(--ochre); }
+  .badge.style { background: var(--paper-2); }
+  .badge.size { background: var(--paper); font-family: ui-monospace, monospace; }
+  .model-card a {
+    color: var(--teal);
+    text-decoration: none;
+    font-size: 11px;
+  }
+  .model-card a:hover { text-decoration: underline; }
+
+  /* — speech card — */
+  .speech-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .speech-card textarea {
+    width: 100%;
+    min-height: 56px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 8px;
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+    background: var(--paper);
+    color: var(--ink);
+    box-sizing: border-box;
+  }
+  .speech-card textarea:focus {
+    outline: 2px solid var(--teal);
+    outline-offset: -1px;
+  }
+  .speech-card .speech-controls {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    align-items: center;
+  }
+  .speech-card .speak-btn {
+    flex: 1;
+    background: var(--teal);
+    color: white;
+    border-color: var(--teal);
+    font-weight: 600;
+    padding: 8px 10px;
+  }
+  .speech-card .speak-btn:hover { background: #163a40; }
+  .speech-card .speak-btn:disabled { background: var(--ink-3); border-color: var(--ink-3); cursor: wait; }
+  .speech-card .stop-btn {
+    background: var(--danger);
+    color: white;
+    border-color: var(--danger);
+    padding: 8px 12px;
+  }
+  .speech-card .stop-btn:hover { background: #8c3a26; }
+  .speech-card select {
+    margin-top: 6px;
+    font-size: 12px;
+  }
+  .rate-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .rate-row label { flex: 0 0 auto; }
+  .rate-row input { flex: 1; accent-color: var(--teal); }
+  .rate-row .value { flex: 0 0 38px; text-align: right; font-family: ui-monospace, monospace; }
+
+  .examples {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .examples button {
+    padding: 6px 8px;
+    font-size: 11px;
+    text-align: left;
+    color: var(--ink);
+    border-color: var(--line);
+    line-height: 1.3;
+  }
+  .examples button:hover { background: var(--paper-2); border-color: var(--teal); color: var(--teal); }
+  .examples button.short { font-size: 12px; }
+
+  /* — phoneme bar (sequence en cours de lecture) — */
+  .phoneme-bar {
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 12px;
+    min-height: 38px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    margin-top: 10px;
+    overflow-x: auto;
+  }
+  .phoneme-bar:empty::before {
+    content: "(aucune lecture en cours)";
+    color: var(--ink-3);
+    font-size: 11px;
+    font-style: italic;
+  }
+  .phoneme-bar .ph {
+    font: 500 14px ui-serif, Georgia, serif;
+    color: var(--ink-3);
+    padding: 2px 6px;
+    border-radius: 3px;
+    transition: all 0.1s ease-out;
+    min-width: 18px;
+    text-align: center;
+  }
+  .phoneme-bar .ph.played { color: var(--ink); }
+  .phoneme-bar .ph.current {
+    background: var(--terra);
+    color: white;
+    transform: scale(1.25);
+    font-weight: 600;
+  }
+  .phoneme-bar .word-sep { width: 8px; }
+
+  .progress-strip {
+    height: 3px;
+    background: var(--paper-2);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-strip .fill {
+    height: 100%;
+    background: var(--teal);
+    width: 0;
+    transition: width 0.05s linear;
+  }
+
+  /* — speech mode toggle — */
+  .pipeline-toggle {
+    display: flex;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 8px;
+    background: var(--paper);
+  }
+  .pipeline-toggle button {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink-3);
+    font-size: 11px;
+    padding: 6px 4px;
+    cursor: pointer;
+  }
+  .pipeline-toggle button.active {
+    background: var(--teal);
+    color: white;
+    font-weight: 600;
+  }
+  .pipeline-toggle button.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .azure-config {
+    background: var(--paper);
+    border: 1px dashed var(--line);
+    border-radius: 4px;
+    padding: 8px;
+    margin-top: 6px;
+    font-size: 11px;
+  }
+  .azure-config input {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font: inherit;
+    font-size: 11px;
+    box-sizing: border-box;
+    margin-top: 2px;
+  }
+  .azure-config label { display: block; margin-top: 4px; color: var(--ink-3); }
+  .azure-config .save-row {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .azure-config button { flex: 1; font-size: 11px; padding: 4px 6px; }
+  .azure-status {
+    margin-top: 4px;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .azure-status.ok { background: #e0efe6; color: var(--success); }
+  .azure-status.err { background: #fae6df; color: var(--danger); }
+  .azure-status.idle { background: var(--paper-2); color: var(--ink-3); }
+
+  /* — eval tools — */
+  .eval-tools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .eval-tools button { font-size: 11px; padding: 6px; }
+
+  /* — overlays (test fit + phoneme grid) — */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,26,24,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(6px);
+  }
+  .overlay.active { display: flex; }
+  .overlay .panel {
+    background: var(--paper);
+    border-radius: 8px;
+    padding: 24px;
+    max-width: 92vw;
+    max-height: 92vh;
+    overflow: auto;
+    position: relative;
+  }
+  .overlay .close-btn {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    background: transparent;
+    border: 0;
+    font-size: 22px;
+    cursor: pointer;
+    color: var(--ink-3);
+  }
+  .overlay h2 {
+    font: 600 18px ui-serif, Georgia, serif;
+    color: var(--teal);
+    text-transform: none;
+    letter-spacing: 0;
+    margin: 0 0 12px 0;
+  }
+  .test-fit-display {
+    text-align: center;
+    margin-top: 12px;
+    color: var(--ink-3);
+  }
+  .test-fit-display .morph-name {
+    font: 600 22px ui-monospace, monospace;
+    color: var(--terra);
+    margin-bottom: 4px;
+  }
+
+  .phoneme-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .phoneme-grid .cell {
+    background: var(--paper-2);
+    border-radius: 4px;
+    padding: 4px;
+    text-align: center;
+    font-size: 11px;
+  }
+  .phoneme-grid .cell img {
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+  }
+  .phoneme-grid .cell .ipa {
+    font: 600 14px ui-serif, Georgia, serif;
+    color: var(--teal);
+    margin: 2px 0;
+  }
+
+  /* — session mode — */
+  .session-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 10px;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .session-card label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .session-card .indicator {
+    margin-left: auto;
+    font-family: ui-monospace, monospace;
+    color: var(--ink-3);
+  }
+  .session-card .indicator.active { color: var(--terra); font-weight: 600; }
+
+  .small-action {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 4px 8px;
+    font-size: 11px;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+  .small-action:hover { background: var(--paper); color: var(--teal); border-color: var(--teal); }
+
+  /* — compact mode (utilisé en iframe via ?compact=1) — */
+  body.compact main { grid-template-columns: 1fr; }
+  body.compact .panel-left, body.compact .panel-right { display: none; }
+  body.compact header { padding: 6px 12px; height: 36px; }
+  body.compact header h1 { font-size: 14px; }
+  body.compact header .sub { display: none; }
+  body.compact .viewer-toolbar { padding: 4px 8px; }
+  body.compact .viewer-toolbar > *:not(.model-name) { display: none; }
+  body.compact #phoneme-bar-wrapper { display: none; }
+  body.compact main { height: calc(100vh - 36px); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>phonetic-avatar</h1>
+  <span class="sub">viewer V1 — TTS + sync animation</span>
+  <a href="./compare.html" style="font-size: 12px; color: var(--teal); text-decoration: none; margin-left: 8px;">comparaison →</a>
+  <span class="status" id="status">chargement…</span>
+</header>
+
+<main>
+  <aside class="panel panel-left">
+
+    <div class="group">
+      <h2>Faire parler</h2>
+      <div class="speech-card">
+        <div class="pipeline-toggle" id="pipeline-toggle">
+          <button data-mode="webspeech" class="active" title="Web Speech API natif (gratuit, fr-FR)">Local</button>
+          <button data-mode="azure" title="Azure Speech viseme_blendshapes (cloud, qualité Neural)">Azure ☁</button>
+          <button data-mode="audio2face" class="disabled" title="NVIDIA Audio2Face-3D NIM (GPU, à configurer)">A2F-3D</button>
+        </div>
+        <div class="azure-config" id="azure-config" style="display:none">
+          <label>Clé Azure Speech<input type="password" id="azure-key" placeholder="32 chars" autocomplete="off" /></label>
+          <label>Région<input type="text" id="azure-region" placeholder="francecentral, westeurope…" /></label>
+          <div class="save-row">
+            <button id="azure-save-btn" class="primary">Enregistrer</button>
+            <button id="azure-clear-btn" class="subtle">Effacer</button>
+          </div>
+          <span id="azure-status" class="azure-status idle">non configuré</span>
+        </div>
+        <textarea id="speech-text" placeholder="Tape une phrase…">Bonjour, je m'appelle Logara.</textarea>
+        <div class="speech-controls">
+          <button class="speak-btn" id="speak-btn">▶ Parler</button>
+          <button class="stop-btn" id="stop-btn" title="Arrêter">■</button>
+        </div>
+        <select id="voice-select" title="Voix fr-FR"></select>
+        <div class="rate-row">
+          <label for="rate">vitesse</label>
+          <input type="range" id="rate" min="0.5" max="1.5" step="0.05" value="0.85" />
+          <span class="value" id="rate-value">0.85</span>
+        </div>
+        <div class="progress-strip"><div class="fill" id="progress-fill"></div></div>
+        <div class="session-card">
+          <label><input type="checkbox" id="session-mode" /> Mode séance</label>
+          <span class="indicator" id="session-indicator">—</span>
+        </div>
+      </div>
+
+      <h2 style="margin-top: 14px">Phrases d'exemple</h2>
+      <div class="examples" id="examples"></div>
+    </div>
+
+    <div class="group">
+      <h2>Exagération</h2>
+      <div class="exag-card">
+        <div class="exag-value" id="exag-value">×1.00</div>
+        <div class="exag-label" id="exag-label">parole naturelle</div>
+        <div class="row">
+          <input type="range" id="exag" min="0.5" max="2.5" step="0.05" value="1.0" />
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Phonème (manuel)</h2>
+      <select id="phoneme-select"></select>
+      <div class="phoneme-info" id="phoneme-info"></div>
+    </div>
+
+    <div class="group">
+      <h2>Démos courtes</h2>
+      <div class="demo-list" id="demos"></div>
+    </div>
+
+    <details class="group" style="margin-bottom: 20px">
+      <summary><h2 style="display:inline">Paramètres articulatoires (avancé)</h2></summary>
+      <div id="params" style="margin-top: 10px"></div>
+    </details>
+
+  </aside>
+
+  <section class="panel-center" id="dropzone">
+    <div class="viewer-toolbar">
+      <select id="model-catalog-select" style="min-width: 220px"></select>
+      <button class="subtle" id="load-catalog-btn">Charger</button>
+      <input type="file" id="file-input" accept=".glb,.gltf" style="display:none" />
+      <button class="subtle" id="open-file-btn">Importer .glb…</button>
+      <button class="subtle" id="reset-camera-btn">Recadrer</button>
+      <span class="spacer"></span>
+      <span class="model-name" id="model-name">aucun modèle</span>
+    </div>
+    <canvas id="canvas-3d"></canvas>
+    <div id="phoneme-bar-wrapper" style="padding: 8px 14px; background: var(--paper-2); border-top: 1px solid var(--line);">
+      <div class="phoneme-bar" id="phoneme-bar"></div>
+    </div>
+    <div class="drop-overlay" id="drop-overlay">Lâchez le fichier .glb ici</div>
+    <div class="empty-hint" id="empty-hint">
+      <h3>Aucun modèle chargé</h3>
+      <p>Choisis un modèle dans la liste en haut, glisse-dépose un <code>.glb</code>,</p>
+      <p>ou clique ci-dessous pour démarrer rapidement.</p>
+      <div class="hint-actions">
+        <button class="primary" id="load-default-btn">Charger l'avatar par défaut</button>
+        <p style="font-size:11px;margin:6px 0 0 0;">brunette.glb · TalkingHead · ARKit + visemes</p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel panel-right">
+
+    <div class="group">
+      <h2>Modèle actuel</h2>
+      <div class="model-card" id="model-card"></div>
+      <h2 style="margin-top: 12px">Conformité du modèle</h2>
+      <div class="model-status" id="model-status">
+        <p class="help-text">Aucun modèle chargé. Charge un <code>.glb</code> pour voir le score de conformité ARKit + extension <code>logara_*</code>.</p>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Outils d'évaluation</h2>
+      <div class="eval-tools">
+        <button class="small-action" id="test-fit-btn" title="Anime chaque morph détecté à 1.0 séquentiellement">Test fit</button>
+        <button class="small-action" id="phoneme-grid-btn" title="Capture une grille des 37 phonèmes">Grille phonèmes</button>
+        <button class="small-action" id="export-timeline-btn" title="Exporte la dernière timeline jouée en JSON">Export timeline</button>
+        <button class="small-action" id="screenshot-btn" title="Capture du modèle dans la pose courante">Screenshot</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Blendshapes calculés</h2>
+      <div class="legend">
+        <span><span class="dot arkit"></span>ARKit</span>
+        <span><span class="dot logara"></span>logara_*</span>
+        <span style="color:var(--danger)">●</span> manquant dans le modèle
+      </div>
+      <div id="error-box"></div>
+      <div class="blend-list" id="blends"></div>
+    </div>
+
+  </aside>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <button class="close-btn" id="overlay-close">×</button>
+    <div id="overlay-content"></div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script>
+// Error handlers globaux — captent les erreurs *avant* que le module ne se charge
+window.addEventListener('error', (e) => {
+  const status = document.getElementById('status');
+  if (status) { status.textContent = 'JS error'; status.style.background = 'var(--danger)'; }
+  const box = document.getElementById('error-box');
+  if (box) box.innerHTML = `<div class="err"><strong>Erreur JS:</strong> ${e.message}<br><small>${e.filename || ''}:${e.lineno || '?'}</small></div>`;
+  console.error('[viewer]', e);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const status = document.getElementById('status');
+  if (status) { status.textContent = 'promise rejected'; status.style.background = 'var(--danger)'; }
+  const box = document.getElementById('error-box');
+  if (box) box.innerHTML = `<div class="err"><strong>Erreur async:</strong> ${e.reason?.message || e.reason}</div>`;
+  console.error('[viewer]', e.reason);
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { phonemize } from '../pipeline/g2p_fr.js';
+
+const THREE_VERSION = '0.169.0';
+const TRANSCODER_BASE = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/libs/basis/`;
+const DRACO_BASE = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/libs/draco/gltf/`;
+
+console.log('[viewer] modules loaded');
+
+// ───────────── constantes ─────────────
+
+const ALL_PARAMS = [
+  "jaw_open", "lip_protrusion", "lip_rounding", "lip_spread",
+  "lip_closure", "lip_bite",
+  "tongue_tip_height", "tongue_tip_advance",
+  "tongue_dorsum_height", "tongue_dorsum_backness",
+  "tongue_groove", "tongue_extended",
+  "velum_lower", "voicing",
+];
+
+const REQUIRED_ARKIT = [
+  "browDownLeft","browDownRight","browInnerUp","browOuterUpLeft","browOuterUpRight",
+  "eyeBlinkLeft","eyeBlinkRight","eyeLookDownLeft","eyeLookDownRight","eyeLookInLeft",
+  "eyeLookInRight","eyeLookOutLeft","eyeLookOutRight","eyeLookUpLeft","eyeLookUpRight",
+  "eyeSquintLeft","eyeSquintRight","eyeWideLeft","eyeWideRight",
+  "cheekPuff","cheekSquintLeft","cheekSquintRight",
+  "noseSneerLeft","noseSneerRight",
+  "jawForward","jawLeft","jawRight","jawOpen",
+  "mouthClose","mouthFunnel","mouthPucker","mouthLeft","mouthRight",
+  "mouthSmileLeft","mouthSmileRight","mouthFrownLeft","mouthFrownRight",
+  "mouthDimpleLeft","mouthDimpleRight","mouthStretchLeft","mouthStretchRight",
+  "mouthRollLower","mouthRollUpper","mouthShrugLower","mouthShrugUpper",
+  "mouthPressLeft","mouthPressRight",
+  "mouthLowerDownLeft","mouthLowerDownRight","mouthUpperUpLeft","mouthUpperUpRight",
+  "tongueOut",
+];
+
+const REQUIRED_LOGARA = [
+  "logara_tongueTipUp","logara_tongueTipDown","logara_tongueDorsumUp",
+  "logara_tongueUvular","logara_tongueRetract","logara_tongueGroove",
+  "logara_tonguePalatal","logara_tongueExtended",
+  "logara_velumLift","logara_velumLower",
+  "logara_lipPressTight","logara_lipBite",
+  "logara_lipsHardClose","logara_breathRest",
+];
+
+const ARKIT_SET = new Set(REQUIRED_ARKIT);
+
+// ───────────── état ─────────────
+
+let articulation = null;
+let blendmap = null;
+let currentParams = Object.fromEntries(ALL_PARAMS.map(p => [p, 0]));
+let exag = 1.0;
+let currentBlendshapes = {};
+
+// 3D state
+let renderer, scene, camera, controls;
+let gltfLoader = null; // configuré dans init3D
+let currentRoot = null;
+let currentMeshes = [];        // meshes avec morphTargetDictionary
+let detectedMorphs = new Set(); // tous les morphs trouvés dans le modèle
+
+// ───────────── chargement JSON ─────────────
+
+async function loadData() {
+  try {
+    const [a, b] = await Promise.all([
+      fetch("../data/phoneme_to_articulation.json").then(r => r.json()),
+      fetch("../data/articulation_to_blendshapes.json").then(r => r.json()),
+    ]);
+    articulation = a;
+    blendmap = b;
+    document.getElementById("status").textContent = `${Object.keys(a.phonemes).length} phonèmes`;
+    document.getElementById("status").style.background = "var(--moss)";
+    initUI();
+  } catch (e) {
+    document.getElementById("status").textContent = "erreur";
+    document.getElementById("status").style.background = "var(--danger)";
+    document.getElementById("error-box").innerHTML =
+      `<div class="err">JSON load failed. Servir via <code>python -m http.server</code> dans <code>phonetic-avatar/</code>. ${e.message}</div>`;
+  }
+}
+
+// ───────────── pipeline (port JS) ─────────────
+
+function fillParams(sparse) {
+  const out = {};
+  for (const p of ALL_PARAMS) out[p] = +(sparse[p] ?? 0);
+  return out;
+}
+
+function applyExaggeration(params, factor, policy) {
+  const out = { ...params };
+  for (const k of policy.clamp_to_max_1 || []) out[k] = Math.min(1.0, out[k] ?? 0);
+  for (const k of policy.soft_clamp_at_1_5 || []) out[k] = Math.min(1.5, (out[k] ?? 0) * factor);
+  for (const k of policy.free_exaggeration || []) out[k] = (out[k] ?? 0) * factor;
+  return out;
+}
+
+function articulationToBlendshapes(params, blendmap) {
+  const out = {};
+  for (const [param, contributions] of Object.entries(blendmap.linear_map)) {
+    const v = params[param] ?? 0;
+    for (const [shape, coef] of Object.entries(contributions)) {
+      if (shape.startsWith("_")) continue;
+      out[shape] = (out[shape] ?? 0) + v * coef;
+    }
+  }
+  const dh = params.tongue_dorsum_height ?? 0;
+  const db = params.tongue_dorsum_backness ?? 0;
+  const th = params.tongue_tip_height ?? 0;
+  const ta = params.tongue_tip_advance ?? 0;
+  const vel = params.velum_lower ?? 0;
+  const cl = params.lip_closure ?? 0;
+  if (dh >= 0.6 && db >= 0.90) {
+    out.logara_tongueUvular = dh;
+    delete out.logara_tongueDorsumUp;
+  }
+  if (dh >= 0.7 && db <= 0.30) {
+    out.logara_tonguePalatal = Math.max(out.logara_tonguePalatal ?? 0, dh);
+  }
+  if (th >= 0.4 && th <= 0.7 && ta <= 0.5) {
+    out.logara_tongueRetract = Math.max(out.logara_tongueRetract ?? 0, 0.7);
+  }
+  out.logara_velumLift = Math.max(0, 1 - 2 * vel);
+  if (cl >= 0.8) out.jawOpen = Math.min(out.jawOpen ?? 0, 0.10);
+  out.mouthClose = 0;
+  for (const k in out) out[k] = Math.max(0, Math.min(1, out[k]));
+  return out;
+}
+
+// ───────────── 3D setup ─────────────
+
+function init3D() {
+  const canvas = document.getElementById('canvas-3d');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+
+  scene = new THREE.Scene();
+  scene.background = null;
+
+  camera = new THREE.PerspectiveCamera(28, 1, 0.001, 100);
+  camera.position.set(0, 1.65, 0.6);
+
+  controls = new OrbitControls(camera, canvas);
+  controls.target.set(0, 1.65, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+
+  // PMREMGenerator pour l'env IBL
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  // GLTFLoader configuré pour KTX2 (textures Basis) + Draco + Meshopt
+  const ktx2 = new KTX2Loader().setTranscoderPath(TRANSCODER_BASE).detectSupport(renderer);
+  const draco = new DRACOLoader().setDecoderPath(DRACO_BASE);
+  gltfLoader = new GLTFLoader();
+  gltfLoader.setKTX2Loader(ktx2);
+  gltfLoader.setDRACOLoader(draco);
+  gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+
+  // Lumières directionnelles (key/fill/rim)
+  const key = new THREE.DirectionalLight(0xfff5e6, 1.6);
+  key.position.set(0.7, 1.4, 1.0);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xe6f0ff, 0.6);
+  fill.position.set(-0.8, 0.6, 0.5);
+  scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.4);
+  rim.position.set(0, 0.5, -1.0);
+  scene.add(rim);
+
+  resize();
+  window.addEventListener('resize', resize);
+  animate();
+}
+
+function resize() {
+  const canvas = document.getElementById('canvas-3d');
+  const r = canvas.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls?.update();
+  applyBlendshapesTo3D();
+  renderer?.render(scene, camera);
+}
+
+async function loadGLB(source, name = "modèle") {
+  document.getElementById("model-name").textContent = "chargement…";
+  document.getElementById("empty-hint").style.display = "none";
+  if (!gltfLoader) {
+    document.getElementById("model-status").innerHTML = `<div class="err">GLTFLoader pas initialisé (init3D a échoué ?)</div>`;
+    return;
+  }
+  let gltf;
+  try {
+    if (typeof source === 'string') {
+      gltf = await gltfLoader.loadAsync(source);
+    } else {
+      gltf = await new Promise((resolve, reject) => gltfLoader.parse(source, '', resolve, reject));
+    }
+  } catch (e) {
+    document.getElementById("model-name").textContent = "erreur";
+    document.getElementById("model-status").innerHTML =
+      `<div class="err">Chargement ${name} échoué: ${e.message}</div>`;
+    document.getElementById("empty-hint").style.display = "flex";
+    return;
+  }
+
+  if (currentRoot) scene.remove(currentRoot);
+  currentRoot = gltf.scene;
+  scene.add(currentRoot);
+
+  // Cadrer la caméra
+  const box = new THREE.Box3().setFromObject(currentRoot);
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z);
+  controls.target.copy(center);
+  // place caméra légèrement devant et au-dessus du centre
+  camera.position.set(center.x, center.y + maxDim * 0.05, center.z + maxDim * 1.6);
+  camera.near = maxDim / 1000;
+  camera.far = maxDim * 100;
+  camera.updateProjectionMatrix();
+  controls.update();
+
+  // Collecter les morphs
+  currentMeshes = [];
+  detectedMorphs = new Set();
+  currentRoot.traverse((obj) => {
+    if (obj.isMesh && obj.morphTargetDictionary) {
+      currentMeshes.push(obj);
+      for (const name in obj.morphTargetDictionary) detectedMorphs.add(name);
+    }
+  });
+
+  document.getElementById("model-name").textContent = `${name} · ${currentMeshes.length} mesh${currentMeshes.length>1?'es':''} · ${detectedMorphs.size} morphs`;
+  updateModelStatus();
+  render();
+}
+
+function recenter() {
+  if (!currentRoot) return;
+  const box = new THREE.Box3().setFromObject(currentRoot);
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z);
+  controls.target.copy(center);
+  camera.position.set(center.x, center.y + maxDim * 0.05, center.z + maxDim * 1.6);
+  controls.update();
+}
+
+function applyBlendshapesTo3D() {
+  if (!currentMeshes.length || !currentBlendshapes) return;
+  for (const mesh of currentMeshes) {
+    const dict = mesh.morphTargetDictionary;
+    const inf = mesh.morphTargetInfluences;
+    if (!dict || !inf) continue;
+    for (const [name, value] of Object.entries(currentBlendshapes)) {
+      if (name in dict) inf[dict[name]] = value;
+    }
+  }
+}
+
+// ───────────── conformité modèle ─────────────
+
+function updateModelStatus() {
+  const arkitFound = REQUIRED_ARKIT.filter(m => detectedMorphs.has(m));
+  const logaraFound = REQUIRED_LOGARA.filter(m => detectedMorphs.has(m));
+  const arkitMissing = REQUIRED_ARKIT.filter(m => !detectedMorphs.has(m));
+  const logaraMissing = REQUIRED_LOGARA.filter(m => !detectedMorphs.has(m));
+  const totalReq = REQUIRED_ARKIT.length + REQUIRED_LOGARA.length;
+  const totalFound = arkitFound.length + logaraFound.length;
+  const score = totalReq > 0 ? Math.round(100 * totalFound / totalReq) : 0;
+
+  let scoreClass = "empty";
+  if (score >= 95) scoreClass = "full";
+  else if (score >= 50) scoreClass = "partial";
+
+  const arkitPct = (arkitFound.length / REQUIRED_ARKIT.length) * 100;
+  const logaraPct = (logaraFound.length / REQUIRED_LOGARA.length) * 100;
+
+  const root = document.getElementById("model-status");
+  root.innerHTML = `
+    <div class="conformity">
+      <div class="score ${scoreClass}">${score}%</div>
+      <div class="label">conformité CDC<br>(${totalFound}/${totalReq})</div>
+    </div>
+    <div class="morph-bars">
+      <div class="morph-bar arkit">
+        <span class="label">ARKit 52</span>
+        <div class="progress"><div class="progress-fill" style="width:${arkitPct}%"></div></div>
+        <span class="count">${arkitFound.length}/${REQUIRED_ARKIT.length}</span>
+      </div>
+      <div class="morph-bar logara">
+        <span class="label">logara_* 14</span>
+        <div class="progress"><div class="progress-fill" style="width:${logaraPct}%"></div></div>
+        <span class="count">${logaraFound.length}/${REQUIRED_LOGARA.length}</span>
+      </div>
+    </div>
+    <details style="margin-top:10px">
+      <summary>Manquants (${arkitMissing.length + logaraMissing.length})</summary>
+      <ul>
+        ${[...arkitMissing, ...logaraMissing].map(m => `<li class="missing">✗ ${m}</li>`).join('')}
+      </ul>
+    </details>
+    <details>
+      <summary>Détectés (${detectedMorphs.size})</summary>
+      <ul>
+        ${[...detectedMorphs].sort().map(m => {
+          const required = ARKIT_SET.has(m) || REQUIRED_LOGARA.includes(m);
+          return `<li class="${required ? 'found' : ''}">${required ? '✓' : '·'} ${m}</li>`;
+        }).join('')}
+      </ul>
+    </details>
+  `;
+}
+
+// ───────────── UI : sliders & dropdown ─────────────
+
+function exagLabel(v) {
+  if (v < 0.85) return "ralenti / minoré";
+  if (v < 1.15) return "parole naturelle";
+  if (v < 1.45) return "lecture lente";
+  if (v < 1.75) return "pédagogique standard";
+  if (v < 2.10) return "patient sévère";
+  return "caricature";
+}
+
+function buildSliders() {
+  const root = document.getElementById("params");
+  root.innerHTML = "";
+  for (const p of ALL_PARAMS) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <label title="${p}">${p}</label>
+      <input type="range" min="0" max="1" step="0.01" value="0" data-param="${p}" />
+      <span class="value" data-value-for="${p}">0.00</span>
+    `;
+    root.appendChild(row);
+  }
+  root.addEventListener("input", (e) => {
+    if (e.target.matches("input[type=range]")) {
+      const p = e.target.dataset.param;
+      currentParams[p] = +e.target.value;
+      document.querySelector(`[data-value-for="${p}"]`).textContent = (+e.target.value).toFixed(2);
+      render();
+    }
+  });
+}
+
+function buildPhonemeSelect() {
+  const sel = document.getElementById("phoneme-select");
+  const types = {};
+  for (const [key, entry] of Object.entries(articulation.phonemes)) {
+    const t = entry.type || "other";
+    (types[t] ||= []).push([key, entry]);
+  }
+  const labels = {
+    vowel_oral: "Voyelles orales", vowel_nasal: "Voyelles nasales",
+    semi_vowel: "Semi-voyelles", stop: "Occlusives",
+    nasal_consonant: "Nasales (consonnes)", fricative: "Fricatives",
+    liquid: "Liquides", schwa: "Schwa",
+  };
+  sel.innerHTML = `<option value="_rest">— rest pose —</option>`;
+  for (const t of Object.keys(types)) {
+    const og = document.createElement("optgroup");
+    og.label = labels[t] || t;
+    for (const [key, entry] of types[t]) {
+      const o = document.createElement("option");
+      o.value = key;
+      o.textContent = `${entry.ipa}  ${key.padEnd(3)}  — ${entry.example}`;
+      og.appendChild(o);
+    }
+    sel.appendChild(og);
+  }
+  sel.addEventListener("change", () => applyPhoneme(sel.value));
+}
+
+function buildDemos() {
+  const root = document.getElementById("demos");
+  const demos = {
+    "papa": ["p","a","p","a"],
+    "rouge": ["R","u","Z"],
+    "fou": ["f","u"],
+    "bonjour": ["b","o~","Z","u","R"],
+    "manger": ["m","a~","Z","e"],
+    "kiwi": ["k","i","w","i"],
+  };
+  for (const [word, seq] of Object.entries(demos)) {
+    const b = document.createElement("button");
+    b.className = "subtle";
+    b.textContent = word;
+    b.addEventListener("click", () => playSequence(word, seq));
+    root.appendChild(b);
+  }
+}
+
+function applyPhoneme(key) {
+  if (key === "_rest") {
+    setParams(articulation.rest_pose.params);
+    document.getElementById("phoneme-info").innerHTML = `<span class="ipa">·</span><span class="desc">pose de repos</span>`;
+    document.getElementById("phoneme-select").value = "_rest";
+    return;
+  }
+  const entry = articulation.phonemes[key];
+  if (!entry) return;
+  setParams(entry.params);
+  document.getElementById("phoneme-info").innerHTML = `
+    <span class="ipa">${entry.ipa}</span>
+    <strong>${entry.example}</strong>
+    <div class="desc">${entry.description}</div>
+  `;
+  document.getElementById("phoneme-select").value = key;
+}
+
+function setParams(sparse) {
+  currentParams = fillParams(sparse);
+  for (const p of ALL_PARAMS) {
+    const slider = document.querySelector(`input[data-param="${p}"]`);
+    if (slider) {
+      slider.value = currentParams[p];
+      document.querySelector(`[data-value-for="${p}"]`).textContent = currentParams[p].toFixed(2);
+    }
+  }
+  render();
+}
+
+async function playSequence(word, seq) {
+  const dwell_ms = 300;
+  const transition_ms = 80; // laisse l'eye tracker voir
+  for (const ph of seq) {
+    applyPhoneme(ph);
+    await new Promise(r => setTimeout(r, dwell_ms + transition_ms));
+  }
+  await new Promise(r => setTimeout(r, dwell_ms));
+  applyPhoneme("_rest");
+}
+
+function render() {
+  const exagged = applyExaggeration(currentParams, exag, blendmap.exaggeration_policy);
+  currentBlendshapes = articulationToBlendshapes(exagged, blendmap);
+
+  const entries = Object.entries(currentBlendshapes).sort((a, b) => b[1] - a[1]);
+  const root = document.getElementById("blends");
+  root.innerHTML = "";
+  for (const [name, value] of entries) {
+    const isLogara = name.startsWith("logara_");
+    const isZero = value < 0.005;
+    const isMissing = currentMeshes.length > 0 && !detectedMorphs.has(name) && (ARKIT_SET.has(name) || REQUIRED_LOGARA.includes(name)) && value > 0.01;
+    const row = document.createElement("div");
+    row.className = `blend-row ${isLogara ? "logara" : "arkit"} ${isZero ? "zero" : ""} ${isMissing ? "missing" : ""}`;
+    row.innerHTML = `
+      <span class="name" title="${isMissing ? 'manquant dans le modèle chargé' : name}">${isMissing ? '✗ ' : ''}${name}</span>
+      <div class="bar"><div class="bar-fill" style="width:${value * 100}%"></div></div>
+      <span class="val">${value.toFixed(2)}</span>
+    `;
+    root.appendChild(row);
+  }
+}
+
+// ───────────── catalogue de modèles ─────────────
+
+const MODELS_CATALOG = [
+  {
+    id: "brunette",
+    label: "Brunette · TalkingHead",
+    file: "./models/brunette.glb",
+    size_mb: 4.7,
+    style: "Photoréaliste mid",
+    license: "MIT",
+    licenseClass: "mit",
+    source: "github.com/met4citizen/TalkingHead",
+    sourceUrl: "https://github.com/met4citizen/TalkingHead",
+    notes: "ARKit + Oculus visemes. Avatar par défaut TalkingHead. tongueOut basique.",
+    expected_score: 78,
+  },
+  {
+    id: "avatarsdk",
+    label: "AvatarSDK · TalkingHead",
+    file: "./models/avatarsdk.glb",
+    size_mb: 12.3,
+    style: "Photoréaliste",
+    license: "Avatar SDK ToS",
+    licenseClass: "eula",
+    source: "AvatarSDK (photo-to-3D)",
+    sourceUrl: "https://avatarsdk.com",
+    notes: "Photoréalisme depuis selfie. ARKit + visemes. Vérifier ToS pour usage médical commercial.",
+    expected_score: 78,
+  },
+  {
+    id: "avaturn",
+    label: "Avaturn · TalkingHead",
+    file: "./models/avaturn.glb",
+    size_mb: 13.8,
+    style: "Photoréaliste",
+    license: "Avaturn EULA",
+    licenseClass: "eula",
+    source: "avaturn.me",
+    sourceUrl: "https://avaturn.me",
+    notes: "Photoréaliste depuis selfie, T2 avec eyeballs + tongue mesh. SDK B2B payant pour prod commerciale.",
+    expected_score: 80,
+  },
+  {
+    id: "facecap",
+    label: "facecap · Three.js",
+    file: "./models/facecap.glb",
+    size_mb: 0.32,
+    style: "Photoréaliste tête nue",
+    license: "CC0",
+    licenseClass: "cc0",
+    source: "Three.js examples (bannaflak Face Cap)",
+    sourceUrl: "https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/facecap.glb",
+    notes: "Tête seule, scan 3D. 52 ARKit. Bug mouthClose duck-beak documenté. Référence pour test.",
+    expected_score: 78,
+  },
+];
+
+function badgeForLicense(l) {
+  return `<span class="badge license-${l}">${l.toUpperCase()}</span>`;
+}
+
+function renderModelCard(model) {
+  const card = document.getElementById("model-card");
+  if (!model) {
+    card.innerHTML = `<p class="help-text" style="margin: 0">Aucun modèle sélectionné.</p>`;
+    return;
+  }
+  card.innerHTML = `
+    <div class="name">${model.label}</div>
+    <div class="badges">
+      <span class="badge license-${model.licenseClass}">${model.license}</span>
+      <span class="badge style">${model.style}</span>
+      <span class="badge size">${model.size_mb} MB</span>
+    </div>
+    <div class="meta" style="margin-top: 8px">
+      <span class="k">Source</span><span class="v"><a href="${model.sourceUrl}" target="_blank">${model.source}</a></span>
+    </div>
+    <p style="margin: 8px 0 0 0; font-size: 11px; color: var(--ink-3); line-height: 1.4;">${model.notes}</p>
+  `;
+}
+
+function buildModelCatalogSelect() {
+  const sel = document.getElementById("model-catalog-select");
+  sel.innerHTML = "";
+  for (const m of MODELS_CATALOG) {
+    const o = document.createElement("option");
+    o.value = m.id;
+    o.textContent = `${m.label} · ${m.size_mb} MB`;
+    sel.appendChild(o);
+  }
+  // Custom local option
+  const sep = document.createElement("option");
+  sep.disabled = true;
+  sep.textContent = "──────────";
+  sel.appendChild(sep);
+
+  sel.addEventListener("change", () => {
+    const id = sel.value;
+    const model = MODELS_CATALOG.find(m => m.id === id);
+    if (model) renderModelCard(model);
+  });
+
+  // Init with first model
+  renderModelCard(MODELS_CATALOG[0]);
+}
+
+// ───────────── boutons & dropzone ─────────────
+
+function bindFileButtons() {
+  const fileInput = document.getElementById("file-input");
+  const onFile = async (file) => {
+    if (!file) return;
+    if (!/\.(glb|gltf)$/i.test(file.name)) {
+      alert("Format non reconnu, attendu .glb ou .gltf");
+      return;
+    }
+    const ab = await file.arrayBuffer();
+    await loadGLB(ab, file.name);
+    renderModelCard({
+      label: file.name,
+      license: "—",
+      licenseClass: "eula",
+      style: "Inconnu",
+      size_mb: (file.size / 1024 / 1024).toFixed(1),
+      source: "Fichier importé",
+      sourceUrl: "#",
+      notes: "Modèle externe importé localement.",
+    });
+  };
+
+  fileInput.addEventListener("change", (e) => onFile(e.target.files[0]));
+  document.getElementById("open-file-btn").addEventListener("click", () => fileInput.click());
+
+  const loadFromCatalog = (id) => {
+    const m = MODELS_CATALOG.find(x => x.id === id);
+    if (!m) return;
+    console.log('[viewer] load model →', m.label);
+    renderModelCard(m);
+    loadGLB(m.file, m.label);
+  };
+
+  document.getElementById("load-catalog-btn").addEventListener("click", () => {
+    loadFromCatalog(document.getElementById("model-catalog-select").value);
+  });
+  document.getElementById("load-default-btn").addEventListener("click", () => {
+    document.getElementById("model-catalog-select").value = "brunette";
+    loadFromCatalog("brunette");
+  });
+  document.getElementById("reset-camera-btn").addEventListener("click", recenter);
+
+  const dropzone = document.getElementById("dropzone");
+  const overlay = document.getElementById("drop-overlay");
+  let dragCount = 0;
+  dropzone.addEventListener("dragenter", (e) => {
+    e.preventDefault();
+    dragCount++;
+    overlay.classList.add("active");
+  });
+  dropzone.addEventListener("dragover", (e) => e.preventDefault());
+  dropzone.addEventListener("dragleave", () => {
+    dragCount--;
+    if (dragCount <= 0) {
+      dragCount = 0;
+      overlay.classList.remove("active");
+    }
+  });
+  dropzone.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    dragCount = 0;
+    overlay.classList.remove("active");
+    const file = e.dataTransfer.files[0];
+    if (file) onFile(file);
+  });
+}
+
+// ───────────── speech engine (V0.2) ─────────────
+
+const speechState = {
+  isPlaying: false,
+  utter: null,
+  rafId: null,
+  startTime: null,
+  pendingTimeline: null, // {phonemesTimed, keyframes, totalDurationMs}
+  voice: null,
+  rate: 0.85,
+};
+
+const EXAMPLES = [
+  { label: "Bonjour, je m'appelle Logara.", short: false },
+  { label: "Le chat boit du lait.", short: true },
+  { label: "Papa va à la plage.", short: true },
+  { label: "Une grande maison rouge.", short: true },
+  { label: "Trois petits enfants chantent.", short: true },
+  { label: "Comment tu t'appelles ?", short: true },
+  { label: "Aujourd'hui il fait beau.", short: true },
+  { label: "Le médecin écoute le patient.", short: false },
+  { label: "Quatre, cinq, six, sept.", short: true },
+  { label: "Bonsoir madame, merci beaucoup.", short: false },
+];
+
+function buildKeyframesFromTimed(phonemesTimed, exaggeration) {
+  const policy = blendmap.exaggeration_policy;
+  const keyframes = [];
+
+  // Keyframe rest au début
+  const restParams = fillParams(articulation.rest_pose.params);
+  const restBlends = articulationToBlendshapes(restParams, blendmap);
+  keyframes.push({ time_ms: 0, blendshapes: restBlends, phoneme: "_rest" });
+
+  for (const p of phonemesTimed) {
+    const entry = articulation.phonemes[p.phoneme];
+    if (!entry) continue;
+    const t_peak = (p.start_ms + p.end_ms) / 2;
+    let params = fillParams(entry.params);
+    params = applyExaggeration(params, exaggeration, policy);
+    const blends = articulationToBlendshapes(params, blendmap);
+    keyframes.push({ time_ms: t_peak, blendshapes: blends, phoneme: p.phoneme, ipa: entry.ipa, idx: p.idx });
+  }
+
+  // Rest à la fin
+  if (phonemesTimed.length > 0) {
+    const lastEnd = phonemesTimed[phonemesTimed.length - 1].end_ms;
+    keyframes.push({ time_ms: lastEnd + 150, blendshapes: restBlends, phoneme: "_rest" });
+  }
+
+  return keyframes;
+}
+
+function lerpBlendshapes(elapsedMs, keyframes) {
+  if (!keyframes.length) return {};
+  if (elapsedMs <= keyframes[0].time_ms) return keyframes[0].blendshapes;
+  if (elapsedMs >= keyframes[keyframes.length - 1].time_ms) return keyframes[keyframes.length - 1].blendshapes;
+
+  // Trouver l'intervalle
+  let prev = keyframes[0], next = keyframes[1];
+  for (let i = 0; i < keyframes.length - 1; i++) {
+    if (keyframes[i].time_ms <= elapsedMs && keyframes[i + 1].time_ms >= elapsedMs) {
+      prev = keyframes[i]; next = keyframes[i + 1]; break;
+    }
+  }
+  const span = next.time_ms - prev.time_ms;
+  if (span <= 0) return prev.blendshapes;
+  const alpha_lin = (elapsedMs - prev.time_ms) / span;
+  const alpha = (1 - Math.cos(Math.PI * alpha_lin)) / 2;
+  const all = new Set([...Object.keys(prev.blendshapes), ...Object.keys(next.blendshapes)]);
+  const out = {};
+  for (const k of all) {
+    out[k] = (prev.blendshapes[k] || 0) * (1 - alpha) + (next.blendshapes[k] || 0) * alpha;
+  }
+  return out;
+}
+
+function buildPhonemeBar(phonemesTimed) {
+  const bar = document.getElementById("phoneme-bar");
+  bar.innerHTML = "";
+  let prevWordIdx = -1;
+  phonemesTimed.forEach((p, i) => {
+    if (p.wordIndex !== prevWordIdx && prevWordIdx !== -1) {
+      const sep = document.createElement("span");
+      sep.className = "word-sep";
+      bar.appendChild(sep);
+    }
+    prevWordIdx = p.wordIndex;
+    const span = document.createElement("span");
+    span.className = "ph";
+    span.dataset.idx = i;
+    const entry = articulation.phonemes[p.phoneme];
+    span.textContent = entry ? entry.ipa : p.phoneme;
+    span.title = `${p.phoneme} — ${entry?.example || ''}`;
+    bar.appendChild(span);
+  });
+}
+
+function updatePhonemeBarHighlight(phonemesTimed, elapsedMs) {
+  const bar = document.getElementById("phoneme-bar");
+  const spans = bar.querySelectorAll(".ph");
+  let currentIdx = -1;
+  for (let i = 0; i < phonemesTimed.length; i++) {
+    if (phonemesTimed[i].start_ms <= elapsedMs && phonemesTimed[i].end_ms >= elapsedMs) {
+      currentIdx = i; break;
+    }
+    if (phonemesTimed[i].end_ms < elapsedMs) currentIdx = i;
+  }
+  spans.forEach((s, i) => {
+    s.classList.toggle("current", i === currentIdx);
+    s.classList.toggle("played", i < currentIdx);
+  });
+}
+
+function speak(text, opts = {}) {
+  if (!articulation || !blendmap) {
+    alert("Données phonétiques pas encore chargées.");
+    return;
+  }
+  const rate = opts.rate ?? speechState.rate;
+  const voice = opts.voice ?? speechState.voice;
+
+  // 1. Stop tout ce qui joue
+  stopSpeak();
+
+  // 2. Phonemize
+  const items = phonemize(text); // [{phoneme, wordIndex, char_start, char_end}]
+  if (!items.length) {
+    console.warn("[speak] aucun phonème extrait depuis :", text);
+    return;
+  }
+  console.log("[speak] phonèmes:", items.map(p => p.phoneme).join(" "));
+
+  // 3. Calcule timing — durations adaptées au rate
+  const baseDur = articulation.default_durations_ms;
+  const cushion_ms = 60; // démarrage Web Speech légèrement décalé
+  let cursor = cushion_ms;
+  const phonemesTimed = items.map((it, idx) => {
+    const entry = articulation.phonemes[it.phoneme];
+    const baseMs = entry ? (baseDur[entry.type] || 80) : 60;
+    // rate = 1.0 → durations naturelles ; rate = 0.5 → durations doublées
+    const dur = baseMs / rate;
+    const item = {
+      phoneme: it.phoneme,
+      wordIndex: it.wordIndex,
+      idx,
+      start_ms: cursor,
+      end_ms: cursor + dur,
+    };
+    cursor += dur;
+    return item;
+  });
+  const totalDurationMs = cursor + 200;
+
+  // 4. Build keyframes avec exag actuelle
+  const keyframes = buildKeyframesFromTimed(phonemesTimed, exag);
+  lastBuiltTimeline = { keyframes, phonemesTimed, totalDurationMs, generated_at: new Date().toISOString(), text };
+
+  // 5. Construit la phoneme bar visuelle
+  buildPhonemeBar(phonemesTimed);
+
+  // 6. Web Speech utterance
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "fr-FR";
+  utter.rate = rate;
+  utter.pitch = 1.0;
+  utter.volume = 1.0;
+  if (voice) utter.voice = voice;
+
+  speechState.isPlaying = true;
+  speechState.utter = utter;
+  speechState.startTime = null;
+  speechState.pendingTimeline = { phonemesTimed, keyframes, totalDurationMs };
+
+  utter.onstart = () => {
+    speechState.startTime = performance.now();
+    document.getElementById("speak-btn").disabled = true;
+    console.log("[speak] onstart");
+  };
+  utter.onend = () => {
+    console.log("[speak] onend");
+    finishSpeak();
+  };
+  utter.onerror = (e) => {
+    console.error("[speak] onerror", e);
+    finishSpeak();
+  };
+
+  // Animation tick — démarre tout de suite (avant onstart) avec startTime fallback
+  // pour éviter le décalage initial sur certains browsers
+  speechState.startTime = performance.now();
+  function tick() {
+    if (!speechState.isPlaying) return;
+    const elapsed = performance.now() - speechState.startTime;
+    const tl = speechState.pendingTimeline;
+    if (!tl) return;
+    const blended = lerpBlendshapes(elapsed, tl.keyframes);
+    currentBlendshapes = blended;
+    updatePhonemeBarHighlight(tl.phonemesTimed, elapsed);
+    const pct = Math.min(100, (elapsed / tl.totalDurationMs) * 100);
+    document.getElementById("progress-fill").style.width = pct + "%";
+    speechState.rafId = requestAnimationFrame(tick);
+  }
+  speechState.rafId = requestAnimationFrame(tick);
+
+  // Lance l'audio
+  speechSynthesis.speak(utter);
+}
+
+function finishSpeak() {
+  if (speechState.rafId) cancelAnimationFrame(speechState.rafId);
+  speechState.rafId = null;
+  speechState.isPlaying = false;
+  speechState.utter = null;
+  speechState.pendingTimeline = null;
+  document.getElementById("speak-btn").disabled = false;
+  document.getElementById("progress-fill").style.width = "0%";
+  // Retour à rest pose
+  setTimeout(() => {
+    if (!speechState.isPlaying) {
+      const restParams = fillParams(articulation.rest_pose.params);
+      currentBlendshapes = articulationToBlendshapes(restParams, blendmap);
+      updatePhonemeBarHighlight([], -1);
+    }
+  }, 200);
+}
+
+function stopSpeak() {
+  speechSynthesis.cancel();
+  if (speechState.rafId) cancelAnimationFrame(speechState.rafId);
+  speechState.rafId = null;
+  speechState.isPlaying = false;
+  speechState.utter = null;
+  speechState.pendingTimeline = null;
+  document.getElementById("speak-btn").disabled = false;
+  document.getElementById("progress-fill").style.width = "0%";
+}
+
+// ───────────── voices ─────────────
+
+function loadVoices() {
+  const sel = document.getElementById("voice-select");
+  const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith("fr"));
+  // Remplit le dropdown
+  const current = sel.value;
+  sel.innerHTML = `<option value="">— voix automatique fr-FR —</option>`;
+  for (const v of voices) {
+    const o = document.createElement("option");
+    o.value = v.name;
+    const isNeural = /Neural|Hortense|Sylvie|Brigitte|Eloise|Henri|Denise|Vivienne/i.test(v.name);
+    o.textContent = `${v.name} (${v.lang})${isNeural ? " ★" : ""}`;
+    sel.appendChild(o);
+  }
+  // Auto-sélectionne une bonne voix neural si dispo
+  if (!current || !voices.find(v => v.name === current)) {
+    const preferred = voices.find(v => /Neural|Hortense|Sylvie|Brigitte|Eloise|Henri|Denise/i.test(v.name))
+                  || voices.find(v => v.lang === "fr-FR")
+                  || voices[0];
+    if (preferred) {
+      sel.value = preferred.name;
+      speechState.voice = preferred;
+    }
+  } else {
+    sel.value = current;
+  }
+}
+
+// ───────────── speech controls binding ─────────────
+
+function bindSpeechControls() {
+  document.getElementById("speak-btn").addEventListener("click", () => {
+    const text = document.getElementById("speech-text").value.trim();
+    if (!text) return;
+    speak(text);
+  });
+  document.getElementById("stop-btn").addEventListener("click", stopSpeak);
+
+  // Enter dans la textarea (Ctrl+Enter)
+  document.getElementById("speech-text").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      document.getElementById("speak-btn").click();
+    }
+  });
+
+  // Voice selector
+  document.getElementById("voice-select").addEventListener("change", (e) => {
+    const name = e.target.value;
+    const voices = speechSynthesis.getVoices();
+    speechState.voice = name ? voices.find(v => v.name === name) || null : null;
+  });
+
+  // Rate slider
+  const rateInput = document.getElementById("rate");
+  const rateValue = document.getElementById("rate-value");
+  rateInput.addEventListener("input", () => {
+    speechState.rate = +rateInput.value;
+    rateValue.textContent = (+rateInput.value).toFixed(2);
+  });
+  speechState.rate = +rateInput.value;
+  rateValue.textContent = speechState.rate.toFixed(2);
+
+  // Voices : load now + on event
+  loadVoices();
+  if (speechSynthesis.onvoiceschanged !== undefined) {
+    speechSynthesis.addEventListener("voiceschanged", loadVoices);
+  }
+}
+
+function bindExamples() {
+  const root = document.getElementById("examples");
+  for (const ex of EXAMPLES) {
+    const b = document.createElement("button");
+    b.className = "subtle" + (ex.short ? " short" : "");
+    b.textContent = ex.label;
+    b.addEventListener("click", () => {
+      document.getElementById("speech-text").value = ex.label;
+      speak(ex.label);
+    });
+    root.appendChild(b);
+  }
+}
+
+// ───────────── persistence (localStorage) ─────────────
+
+const STORAGE_KEY = "phonetic-avatar.settings.v1";
+const SettingsStore = {
+  load() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; }
+  },
+  save(partial) {
+    const cur = this.load();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...cur, ...partial }));
+  },
+};
+
+// ───────────── pipeline mode (webspeech / azure / a2f) ─────────────
+
+const SPEECH_PIPELINE = {
+  mode: "webspeech", // 'webspeech' | 'azure' | 'audio2face'
+  azure: {
+    key: "",
+    region: "",
+    sdk: null, // chargé paresseusement
+    synthesizer: null,
+  },
+};
+
+// 55 noms ARKit dans l'ordre Azure speech viseme_blendshapes
+const AZURE_BLENDSHAPE_ORDER = [
+  "eyeBlinkLeft","eyeLookDownLeft","eyeLookInLeft","eyeLookOutLeft","eyeLookUpLeft","eyeSquintLeft","eyeWideLeft",
+  "eyeBlinkRight","eyeLookDownRight","eyeLookInRight","eyeLookOutRight","eyeLookUpRight","eyeSquintRight","eyeWideRight",
+  "jawForward","jawLeft","jawRight","jawOpen",
+  "mouthClose","mouthFunnel","mouthPucker","mouthLeft","mouthRight",
+  "mouthSmileLeft","mouthSmileRight","mouthFrownLeft","mouthFrownRight",
+  "mouthDimpleLeft","mouthDimpleRight","mouthStretchLeft","mouthStretchRight",
+  "mouthRollLower","mouthRollUpper","mouthShrugLower","mouthShrugUpper",
+  "mouthPressLeft","mouthPressRight","mouthLowerDownLeft","mouthLowerDownRight","mouthUpperUpLeft","mouthUpperUpRight",
+  "browDownLeft","browDownRight","browInnerUp","browOuterUpLeft","browOuterUpRight",
+  "cheekPuff","cheekSquintLeft","cheekSquintRight",
+  "noseSneerLeft","noseSneerRight","tongueOut",
+  "HeadRoll","HeadPitch","HeadYaw",
+];
+
+function setPipelineMode(mode) {
+  if (mode === "audio2face") {
+    alert("Mode Audio2Face-3D nécessite un serveur GPU NVIDIA + bridge backend. Pas activable depuis le client seul. Voir notes/models.md.");
+    return;
+  }
+  SPEECH_PIPELINE.mode = mode;
+  document.querySelectorAll("#pipeline-toggle button").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+  });
+  const cfg = document.getElementById("azure-config");
+  cfg.style.display = mode === "azure" ? "block" : "none";
+  SettingsStore.save({ pipelineMode: mode });
+  rebuildVoiceSelect();
+}
+
+function bindPipelineToggle() {
+  document.querySelectorAll("#pipeline-toggle button").forEach(b => {
+    b.addEventListener("click", () => {
+      if (b.classList.contains("disabled")) {
+        setPipelineMode(b.dataset.mode);
+        return;
+      }
+      setPipelineMode(b.dataset.mode);
+    });
+  });
+}
+
+// ───────────── Azure Speech SDK (chargement paresseux) ─────────────
+
+async function loadAzureSDK() {
+  if (SPEECH_PIPELINE.azure.sdk) return SPEECH_PIPELINE.azure.sdk;
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.40.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle.js";
+    script.onload = () => {
+      SPEECH_PIPELINE.azure.sdk = window.SpeechSDK;
+      resolve(window.SpeechSDK);
+    };
+    script.onerror = () => reject(new Error("Impossible de charger le SDK Azure"));
+    document.head.appendChild(script);
+  });
+}
+
+function setAzureStatus(text, klass) {
+  const el = document.getElementById("azure-status");
+  el.textContent = text;
+  el.className = `azure-status ${klass}`;
+}
+
+function bindAzureConfig() {
+  const keyInput = document.getElementById("azure-key");
+  const regionInput = document.getElementById("azure-region");
+  const settings = SettingsStore.load();
+  if (settings.azureKey) keyInput.value = atob(settings.azureKey);
+  if (settings.azureRegion) regionInput.value = settings.azureRegion;
+  if (settings.azureKey && settings.azureRegion) {
+    SPEECH_PIPELINE.azure.key = atob(settings.azureKey);
+    SPEECH_PIPELINE.azure.region = settings.azureRegion;
+    setAzureStatus("clé chargée", "ok");
+  } else {
+    setAzureStatus("non configuré", "idle");
+  }
+
+  document.getElementById("azure-save-btn").addEventListener("click", () => {
+    const key = keyInput.value.trim();
+    const region = regionInput.value.trim();
+    if (!key || !region) {
+      setAzureStatus("clé + région requis", "err");
+      return;
+    }
+    SPEECH_PIPELINE.azure.key = key;
+    SPEECH_PIPELINE.azure.region = region;
+    SettingsStore.save({ azureKey: btoa(key), azureRegion: region });
+    setAzureStatus("enregistré", "ok");
+    rebuildVoiceSelect();
+  });
+
+  document.getElementById("azure-clear-btn").addEventListener("click", () => {
+    keyInput.value = "";
+    regionInput.value = "";
+    SPEECH_PIPELINE.azure.key = "";
+    SPEECH_PIPELINE.azure.region = "";
+    SettingsStore.save({ azureKey: null, azureRegion: null });
+    setAzureStatus("effacé", "idle");
+    rebuildVoiceSelect();
+  });
+}
+
+// Liste des voix Azure fr-FR (sous-ensemble courant)
+const AZURE_VOICES_FR = [
+  { name: "fr-FR-DeniseNeural", label: "Denise (Neural ★)" },
+  { name: "fr-FR-HenriNeural", label: "Henri (Neural ★)" },
+  { name: "fr-FR-EloiseNeural", label: "Éloise (Neural ★, enfant)" },
+  { name: "fr-FR-VivienneMultilingualNeural", label: "Vivienne (Multilingual)" },
+  { name: "fr-FR-RemyMultilingualNeural", label: "Rémy (Multilingual)" },
+  { name: "fr-FR-BrigitteNeural", label: "Brigitte (Neural)" },
+  { name: "fr-FR-CelesteNeural", label: "Celeste (Neural)" },
+  { name: "fr-FR-ClaudeNeural", label: "Claude (Neural)" },
+  { name: "fr-FR-JacquelineNeural", label: "Jacqueline (Neural)" },
+  { name: "fr-FR-JeromeNeural", label: "Jérôme (Neural)" },
+  { name: "fr-FR-YvesNeural", label: "Yves (Neural)" },
+  { name: "fr-FR-YvetteNeural", label: "Yvette (Neural)" },
+];
+
+function rebuildVoiceSelect() {
+  const sel = document.getElementById("voice-select");
+  sel.innerHTML = "";
+  if (SPEECH_PIPELINE.mode === "azure") {
+    sel.appendChild(Object.assign(document.createElement("option"), { value: "", textContent: "— voix Azure fr-FR —" }));
+    for (const v of AZURE_VOICES_FR) {
+      const o = document.createElement("option");
+      o.value = v.name;
+      o.textContent = v.label;
+      sel.appendChild(o);
+    }
+    sel.value = SettingsStore.load().azureVoice || "fr-FR-DeniseNeural";
+  } else {
+    sel.appendChild(Object.assign(document.createElement("option"), { value: "", textContent: "— voix automatique fr-FR —" }));
+    const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith("fr"));
+    for (const v of voices) {
+      const o = document.createElement("option");
+      o.value = v.name;
+      const isNeural = /Neural|Hortense|Sylvie|Brigitte|Eloise|Henri|Denise|Vivienne/i.test(v.name);
+      o.textContent = `${v.name} (${v.lang})${isNeural ? " ★" : ""}`;
+      sel.appendChild(o);
+    }
+    const stored = SettingsStore.load().localVoice;
+    if (stored && voices.find(v => v.name === stored)) sel.value = stored;
+    SPEECH_PIPELINE.azure.synthesizer?.close?.();
+    SPEECH_PIPELINE.azure.synthesizer = null;
+    speechState.voice = voices.find(v => v.name === sel.value) || null;
+  }
+}
+
+// ───────────── speak Azure (avec viseme_blendshapes) ─────────────
+
+async function speakAzure(text) {
+  if (!SPEECH_PIPELINE.azure.key || !SPEECH_PIPELINE.azure.region) {
+    setAzureStatus("clé manquante", "err");
+    return;
+  }
+  setAzureStatus("chargement SDK…", "idle");
+  let SDK;
+  try { SDK = await loadAzureSDK(); }
+  catch (e) { setAzureStatus("SDK KO: " + e.message, "err"); return; }
+
+  stopSpeak(); // arrête toute lecture en cours (Web Speech ou Azure précédent)
+
+  setAzureStatus("synthèse en cours…", "idle");
+  const config = SDK.SpeechConfig.fromSubscription(SPEECH_PIPELINE.azure.key, SPEECH_PIPELINE.azure.region);
+  config.speechSynthesisVoiceName = document.getElementById("voice-select").value || "fr-FR-DeniseNeural";
+  config.speechSynthesisOutputFormat = SDK.SpeechSynthesisOutputFormat.Audio16Khz32KBitRateMonoMp3;
+
+  const synthesizer = new SDK.SpeechSynthesizer(config);
+  SPEECH_PIPELINE.azure.synthesizer = synthesizer;
+
+  // Buffer des keyframes Azure (timestamp ms → blendshapes)
+  const azureFrames = []; // [{time_ms, blendshapes}]
+  let firstFrameTime = null;
+
+  synthesizer.visemeReceived = (s, e) => {
+    // e.animation est un JSON string contenant FrameIndex + BlendShapes (array de frames, chacun 55 floats)
+    try {
+      const data = JSON.parse(e.animation);
+      const fi = data.FrameIndex || 0;
+      const frames = data.BlendShapes || [];
+      // 60 fps → frame_idx * 1000/60 ms
+      frames.forEach((arr, k) => {
+        const t = (fi + k) * (1000 / 60);
+        const blendshapes = {};
+        for (let i = 0; i < AZURE_BLENDSHAPE_ORDER.length && i < arr.length; i++) {
+          blendshapes[AZURE_BLENDSHAPE_ORDER[i]] = arr[i];
+        }
+        // Force mouthClose à 0 (bug duck-beak)
+        blendshapes.mouthClose = 0;
+        azureFrames.push({ time_ms: t, blendshapes });
+      });
+    } catch (err) {
+      console.warn("[azure] visemeReceived parse err", err);
+    }
+  };
+
+  speechState.isPlaying = true;
+  speechState.startTime = null;
+  document.getElementById("speak-btn").disabled = true;
+
+  // Build phoneme bar (best-effort depuis notre phonemize, juste pour l'affichage)
+  const items = phonemize(text);
+  if (items.length) {
+    const baseDur = articulation.default_durations_ms;
+    const rate = +document.getElementById("rate").value;
+    let cursor = 0;
+    const fakeTimed = items.map((it, idx) => {
+      const entry = articulation.phonemes[it.phoneme];
+      const dur = (entry ? (baseDur[entry.type] || 80) : 60) / rate;
+      const item = { phoneme: it.phoneme, wordIndex: it.wordIndex, idx, start_ms: cursor, end_ms: cursor + dur };
+      cursor += dur;
+      return item;
+    });
+    speechState.pendingTimeline = { phonemesTimed: fakeTimed, totalDurationMs: cursor };
+    buildPhonemeBar(fakeTimed);
+  }
+
+  function tickAzure() {
+    if (!speechState.isPlaying || SPEECH_PIPELINE.mode !== "azure") return;
+    if (firstFrameTime === null && azureFrames.length > 0) {
+      firstFrameTime = performance.now();
+    }
+    if (firstFrameTime !== null) {
+      const elapsed = performance.now() - firstFrameTime;
+      // Trouve les frames encadrant `elapsed`
+      let prev = null, next = null;
+      for (let i = 0; i < azureFrames.length; i++) {
+        if (azureFrames[i].time_ms <= elapsed) prev = azureFrames[i];
+        else { next = azureFrames[i]; break; }
+      }
+      if (prev && next) {
+        const span = next.time_ms - prev.time_ms;
+        const a = span > 0 ? (elapsed - prev.time_ms) / span : 0;
+        const all = new Set([...Object.keys(prev.blendshapes), ...Object.keys(next.blendshapes)]);
+        const blended = {};
+        for (const k of all) {
+          blended[k] = (prev.blendshapes[k] || 0) * (1 - a) + (next.blendshapes[k] || 0) * a;
+        }
+        currentBlendshapes = blended;
+      } else if (prev) {
+        currentBlendshapes = prev.blendshapes;
+      }
+      // Update phoneme bar (approximation — Azure ne donne pas les phonèmes timés)
+      const tl = speechState.pendingTimeline;
+      if (tl) {
+        updatePhonemeBarHighlight(tl.phonemesTimed, elapsed);
+        const pct = Math.min(100, (elapsed / tl.totalDurationMs) * 100);
+        document.getElementById("progress-fill").style.width = pct + "%";
+      }
+    }
+    speechState.rafId = requestAnimationFrame(tickAzure);
+  }
+  speechState.rafId = requestAnimationFrame(tickAzure);
+
+  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="fr-FR">
+    <voice name="${config.speechSynthesisVoiceName}">
+      <mstts:viseme type="FacialExpression"/>
+      ${text.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+    </voice>
+  </speak>`;
+
+  synthesizer.speakSsmlAsync(ssml, (result) => {
+    if (result.reason === SDK.ResultReason.SynthesizingAudioCompleted) {
+      setAzureStatus(`OK ${azureFrames.length} frames`, "ok");
+    } else if (result.reason === SDK.ResultReason.Canceled) {
+      const cancellation = SDK.CancellationDetails.fromResult(result);
+      setAzureStatus("erreur: " + cancellation.errorDetails, "err");
+    }
+    setTimeout(() => finishSpeak(), 500); // laisse l'audio finir
+    synthesizer.close();
+  }, (err) => {
+    console.error(err);
+    setAzureStatus("erreur synthèse", "err");
+    finishSpeak();
+    synthesizer.close();
+  });
+}
+
+// ───────────── speak() dispatcher ─────────────
+
+const _originalSpeak = speak;
+function speakDispatch(text, opts = {}) {
+  if (SPEECH_PIPELINE.mode === "azure") return speakAzure(text);
+  return _originalSpeak(text, opts);
+}
+
+// ───────────── mode séance ─────────────
+
+const sessionState = {
+  enabled: false,
+  queue: [],
+  index: 0,
+  pauseMs: 1500,
+  playing: false,
+};
+
+function bindSessionMode() {
+  const cb = document.getElementById("session-mode");
+  const stored = SettingsStore.load().sessionMode;
+  cb.checked = !!stored;
+  sessionState.enabled = cb.checked;
+  cb.addEventListener("change", () => {
+    sessionState.enabled = cb.checked;
+    SettingsStore.save({ sessionMode: cb.checked });
+    updateSessionIndicator();
+  });
+}
+
+function updateSessionIndicator(text) {
+  const ind = document.getElementById("session-indicator");
+  if (!sessionState.enabled) { ind.textContent = "—"; ind.classList.remove("active"); return; }
+  if (!sessionState.playing) { ind.textContent = "prêt"; ind.classList.remove("active"); return; }
+  ind.textContent = text || `${sessionState.index + 1}/${sessionState.queue.length}`;
+  ind.classList.add("active");
+}
+
+async function startSessionFromExamples() {
+  if (!sessionState.enabled) return false;
+  // Si la séance n'est pas démarrée, on démarre depuis la phrase cliquée + toutes les suivantes
+  // Lecture de la queue depuis EXAMPLES
+  sessionState.queue = EXAMPLES.map(e => e.label);
+  sessionState.index = 0;
+  sessionState.playing = true;
+  updateSessionIndicator();
+
+  while (sessionState.playing && sessionState.index < sessionState.queue.length) {
+    const phrase = sessionState.queue[sessionState.index];
+    document.getElementById("speech-text").value = phrase;
+    updateSessionIndicator();
+
+    await new Promise((resolve) => {
+      const obs = setInterval(() => {
+        if (!speechState.isPlaying) { clearInterval(obs); resolve(); }
+      }, 100);
+      speakDispatch(phrase);
+    });
+
+    if (!sessionState.playing) break;
+    await new Promise(r => setTimeout(r, sessionState.pauseMs));
+    sessionState.index++;
+  }
+  sessionState.playing = false;
+  updateSessionIndicator();
+  return true;
+}
+
+function stopSession() {
+  sessionState.playing = false;
+  stopSpeak();
+  updateSessionIndicator();
+}
+
+// ───────────── Test fit (anime chaque morph détecté) ─────────────
+
+let testFitState = { running: false, cancel: false };
+
+async function runTestFit() {
+  if (!currentMeshes.length) {
+    alert("Charge d'abord un modèle.");
+    return;
+  }
+  testFitState.cancel = false;
+  testFitState.running = true;
+  showOverlay(`
+    <h2>Test fit — animation séquentielle des morphs</h2>
+    <p style="color:var(--ink-3); font-size: 12px;">Chaque morph détecté est animé à 1.0 puis 0 (0.6s). Observe le visage du modèle dans le canvas (l'overlay laisse passer le curseur entre).</p>
+    <div class="test-fit-display">
+      <div class="morph-name" id="test-fit-name">…</div>
+      <div id="test-fit-progress">0 / 0</div>
+    </div>
+    <p style="text-align: center; margin-top: 16px;"><button class="primary" id="test-fit-stop">Arrêter</button></p>
+  `);
+  document.getElementById("test-fit-stop").addEventListener("click", () => { testFitState.cancel = true; });
+  // Permet aux clics de passer hors le content panel
+  document.getElementById("overlay").style.background = "rgba(26,26,24,0.4)";
+
+  const morphs = [...detectedMorphs].sort();
+  for (let i = 0; i < morphs.length; i++) {
+    if (testFitState.cancel) break;
+    const m = morphs[i];
+    document.getElementById("test-fit-name").textContent = m;
+    document.getElementById("test-fit-progress").textContent = `${i + 1} / ${morphs.length}`;
+    // Set this morph to 1, all others to 0 (rest pose blendshapes vides)
+    currentBlendshapes = { [m]: 1.0 };
+    await new Promise(r => setTimeout(r, 600));
+    currentBlendshapes = {};
+    await new Promise(r => setTimeout(r, 100));
+  }
+  testFitState.running = false;
+  document.getElementById("overlay").style.background = "";
+  hideOverlay();
+  // Retour rest
+  applyPhoneme("_rest");
+}
+
+// ───────────── Grille 37 phonèmes (capture canvas) ─────────────
+
+async function captureGridPhonemes() {
+  if (!currentMeshes.length) {
+    alert("Charge d'abord un modèle.");
+    return;
+  }
+  showOverlay(`
+    <h2>Capture grille — 37 phonèmes français</h2>
+    <p style="color:var(--ink-3); font-size: 12px;">Application de chaque phonème + capture du canvas. Cela prend ~10s.</p>
+    <div id="grid-progress" style="text-align:center; padding: 20px; font: 600 16px ui-monospace, monospace;">Préparation…</div>
+    <div class="phoneme-grid" id="phoneme-grid"></div>
+    <p style="text-align: center; margin-top: 16px;"><button class="primary" id="grid-download">Télécharger la grille</button></p>
+  `);
+
+  const phonemes = Object.keys(articulation.phonemes);
+  const grid = document.getElementById("phoneme-grid");
+  const progress = document.getElementById("grid-progress");
+  const captured = [];
+
+  for (let i = 0; i < phonemes.length; i++) {
+    const key = phonemes[i];
+    const entry = articulation.phonemes[key];
+    progress.textContent = `${i + 1} / ${phonemes.length} — ${entry.ipa}`;
+    setParams(entry.params);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); // 2 raf pour stabiliser
+    await new Promise(r => setTimeout(r, 100));
+    const dataUrl = renderer.domElement.toDataURL("image/png");
+    captured.push({ key, ipa: entry.ipa, example: entry.example, dataUrl });
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.innerHTML = `<img src="${dataUrl}" alt="${entry.ipa}" /><div class="ipa">${entry.ipa}</div><div>${entry.example}</div>`;
+    grid.appendChild(cell);
+  }
+  progress.textContent = `${phonemes.length} phonèmes capturés`;
+  applyPhoneme("_rest");
+
+  document.getElementById("grid-download").addEventListener("click", () => {
+    // Composite en grille via canvas off-screen
+    const cols = 6, rows = Math.ceil(phonemes.length / cols);
+    const cell_w = 256, cell_h = 280;
+    const off = document.createElement("canvas");
+    off.width = cols * cell_w; off.height = rows * cell_h;
+    const ctx = off.getContext("2d");
+    ctx.fillStyle = "#fbf8f1";
+    ctx.fillRect(0, 0, off.width, off.height);
+    let loaded = 0;
+    captured.forEach((cap, idx) => {
+      const col = idx % cols, row = Math.floor(idx / cols);
+      const x = col * cell_w, y = row * cell_h;
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, x + 8, y + 8, cell_w - 16, cell_h - 64);
+        ctx.fillStyle = "#1c4a52";
+        ctx.font = '600 28px Georgia, serif';
+        ctx.fillText(cap.ipa, x + 12, y + cell_h - 28);
+        ctx.fillStyle = "#6a6557";
+        ctx.font = '13px sans-serif';
+        ctx.fillText(cap.example, x + 12, y + cell_h - 8);
+        loaded++;
+        if (loaded === captured.length) {
+          off.toBlob((blob) => {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `phoneme-grid-${Date.now()}.png`;
+            a.click();
+          });
+        }
+      };
+      img.src = cap.dataUrl;
+    });
+  });
+}
+
+// ───────────── Export timeline JSON ─────────────
+
+function exportTimeline() {
+  if (!speechState.pendingTimeline && !lastBuiltTimeline) {
+    alert("Aucune timeline disponible. Joue d'abord une phrase.");
+    return;
+  }
+  const data = lastBuiltTimeline || speechState.pendingTimeline;
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `timeline-${Date.now()}.json`;
+  a.click();
+}
+let lastBuiltTimeline = null;
+
+// ───────────── Screenshot ─────────────
+
+function captureScreenshot() {
+  if (!currentMeshes.length) {
+    alert("Charge d'abord un modèle.");
+    return;
+  }
+  // Force un rendu frais
+  applyBlendshapesTo3D();
+  renderer.render(scene, camera);
+  renderer.domElement.toBlob((blob) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `screenshot-${Date.now()}.png`;
+    a.click();
+  });
+}
+
+// ───────────── Overlay helpers ─────────────
+
+function showOverlay(htmlContent) {
+  document.getElementById("overlay-content").innerHTML = htmlContent;
+  document.getElementById("overlay").classList.add("active");
+}
+function hideOverlay() {
+  document.getElementById("overlay").classList.remove("active");
+  document.getElementById("overlay").style.background = "";
+}
+function bindOverlay() {
+  document.getElementById("overlay-close").addEventListener("click", hideOverlay);
+  document.getElementById("overlay").addEventListener("click", (e) => {
+    if (e.target.id === "overlay") hideOverlay();
+  });
+}
+
+// ───────────── Eval tools binding ─────────────
+
+function bindEvalTools() {
+  document.getElementById("test-fit-btn").addEventListener("click", runTestFit);
+  document.getElementById("phoneme-grid-btn").addEventListener("click", captureGridPhonemes);
+  document.getElementById("export-timeline-btn").addEventListener("click", exportTimeline);
+  document.getElementById("screenshot-btn").addEventListener("click", captureScreenshot);
+}
+
+// ───────────── Examples binding (avec mode séance) ─────────────
+
+const _bindExamples = bindExamples;
+function bindExamplesWithSession() {
+  const root = document.getElementById("examples");
+  root.innerHTML = "";
+  for (const ex of EXAMPLES) {
+    const b = document.createElement("button");
+    b.className = "subtle" + (ex.short ? " short" : "");
+    b.textContent = ex.label;
+    b.addEventListener("click", () => {
+      if (sessionState.enabled) {
+        startSessionFromExamples();
+      } else {
+        document.getElementById("speech-text").value = ex.label;
+        speakDispatch(ex.label);
+      }
+    });
+    root.appendChild(b);
+  }
+}
+
+// ───────────── Override speak button to use dispatcher ─────────────
+
+function rebindSpeakButton() {
+  const btn = document.getElementById("speak-btn");
+  const newBtn = btn.cloneNode(true);
+  btn.parentNode.replaceChild(newBtn, btn);
+  newBtn.addEventListener("click", () => {
+    const text = document.getElementById("speech-text").value.trim();
+    if (!text) return;
+    speakDispatch(text);
+  });
+}
+
+// ───────────── Enhanced settings restore ─────────────
+
+function restoreSettings() {
+  const s = SettingsStore.load();
+  if (s.rate !== undefined) {
+    document.getElementById("rate").value = s.rate;
+    document.getElementById("rate-value").textContent = s.rate.toFixed(2);
+    speechState.rate = s.rate;
+  }
+  if (s.exag !== undefined) {
+    document.getElementById("exag").value = s.exag;
+    document.getElementById("exag-value").textContent = `×${s.exag.toFixed(2)}`;
+    document.getElementById("exag-label").textContent = exagLabel(s.exag);
+    exag = s.exag;
+  }
+  if (s.modelId) {
+    const m = MODELS_CATALOG.find(x => x.id === s.modelId);
+    if (m) {
+      document.getElementById("model-catalog-select").value = s.modelId;
+      renderModelCard(m);
+    }
+  }
+  if (s.pipelineMode && s.pipelineMode !== "audio2face") {
+    setPipelineMode(s.pipelineMode);
+  }
+}
+
+// Wrap les bindings pour persister à chaque changement
+function attachPersistence() {
+  document.getElementById("rate").addEventListener("change", (e) => SettingsStore.save({ rate: +e.target.value }));
+  document.getElementById("exag").addEventListener("change", (e) => SettingsStore.save({ exag: +e.target.value }));
+  document.getElementById("model-catalog-select").addEventListener("change", (e) => SettingsStore.save({ modelId: e.target.value }));
+  document.getElementById("voice-select").addEventListener("change", (e) => {
+    const key = SPEECH_PIPELINE.mode === "azure" ? "azureVoice" : "localVoice";
+    SettingsStore.save({ [key]: e.target.value });
+  });
+}
+
+// ───────────── init ─────────────
+
+// ───────────── compact mode (URL ?compact=1&model=<id>) ─────────────
+
+const URL_PARAMS = new URLSearchParams(window.location.search);
+const IS_COMPACT = URL_PARAMS.get("compact") === "1";
+
+function initCompactMode() {
+  if (!IS_COMPACT) return;
+  document.body.classList.add("compact");
+  // Auto-load le modèle demandé
+  const modelId = URL_PARAMS.get("model");
+  if (modelId) {
+    const m = MODELS_CATALOG.find(x => x.id === modelId);
+    if (m) {
+      renderModelCard(m);
+      loadGLB(m.file, m.label);
+    }
+  }
+  // Listener postMessage pour recevoir les commandes du parent
+  window.addEventListener("message", (e) => {
+    if (!e.data || typeof e.data !== "object") return;
+    const { type, payload } = e.data;
+    switch (type) {
+      case "apply_blendshapes":
+        currentBlendshapes = payload || {};
+        break;
+      case "apply_phoneme":
+        if (payload?.key) applyPhoneme(payload.key);
+        break;
+      case "set_exag":
+        if (typeof payload === "number") {
+          exag = payload;
+          render();
+        }
+        break;
+      case "rest":
+        applyPhoneme("_rest");
+        break;
+      case "load_model": {
+        const m = MODELS_CATALOG.find(x => x.id === payload);
+        if (m) { renderModelCard(m); loadGLB(m.file, m.label); }
+        break;
+      }
+      case "ready_check":
+        // Le parent demande si on est prêt
+        e.source?.postMessage({ type: "ready", model: modelId, modelLoaded: !!currentRoot }, "*");
+        break;
+    }
+  });
+  // Notifier le parent qu'on est chargé
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: "iframe_loaded", model: modelId }, "*");
+  }
+}
+
+// ───────────── init ─────────────
+
+function initUI() {
+  buildSliders();
+  buildPhonemeSelect();
+  buildDemos();
+  buildModelCatalogSelect();
+  bindFileButtons();
+  bindSpeechControls();
+  bindExamplesWithSession();
+  bindPipelineToggle();
+  bindAzureConfig();
+  bindSessionMode();
+  bindEvalTools();
+  bindOverlay();
+  rebindSpeakButton();
+  attachPersistence();
+  restoreSettings();
+  initCompactMode();
+
+  const exagInput = document.getElementById("exag");
+  exagInput.addEventListener("input", () => {
+    exag = +exagInput.value;
+    document.getElementById("exag-value").textContent = `×${exag.toFixed(2)}`;
+    document.getElementById("exag-label").textContent = exagLabel(exag);
+    render();
+  });
+
+  applyPhoneme("_rest");
+}
+
+try {
+  init3D();
+  console.log('[viewer] init3D done');
+} catch (e) {
+  console.error('[viewer] init3D failed', e);
+  const box = document.getElementById('error-box');
+  if (box) box.innerHTML = `<div class="err"><strong>init3D échec:</strong> ${e.message}</div>`;
+}
+loadData();
+</script>
+
+</body>
+</html>
