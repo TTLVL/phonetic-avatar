@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>phonetic-avatar — proto</title>
+<style>
+  body {
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background: #fbf8f1;
+    color: #1a1a18;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 60px 24px;
+  }
+  h1 {
+    font: 600 32px ui-serif, Georgia, serif;
+    color: #1c4a52;
+    margin: 0 0 8px 0;
+  }
+  .sub { color: #6a6557; font-size: 14px; margin-bottom: 32px; }
+  .card {
+    background: white;
+    border: 1px solid #e4ddc9;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .card a {
+    color: #1c4a52;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .card a:hover { text-decoration: underline; }
+  .badge {
+    background: #c75a3c;
+    color: white;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  .meta { color: #6a6557; font-size: 13px; margin-left: auto; }
+  ul { padding-left: 20px; }
+  ul li { margin-bottom: 4px; }
+  code {
+    background: #f3eee2;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 13px;
+  }
+  hr { border: 0; border-top: 1px solid #e4ddc9; margin: 32px 0; }
+</style>
+</head>
+<body>
+
+<h1>phonetic-avatar</h1>
+<p class="sub">Prototype de rééducation orthophonique pour aphasie post-AVC. Avatar 3D photoréaliste piloté par un pipeline TTS+phonemizer français, avec exagération paramétrable de l'articulation.</p>
+
+<div class="card">
+  <span class="badge">V1</span>
+  <a href="./viewer/">Viewer simple</a>
+  <span class="meta">avatar unique, sliders manuels, outils d'évaluation</span>
+</div>
+
+<div class="card">
+  <span class="badge">V1</span>
+  <a href="./viewer/compare.html">Comparaison multi-modèles</a>
+  <span class="meta">4 modèles côte à côte, audio centralisé</span>
+</div>
+
+<hr/>
+
+<h2 style="font: 600 18px ui-serif; color: #1c4a52;">Documentation</h2>
+
+<ul>
+  <li><a href="./README.md">README principal</a> — architecture B+C+A</li>
+  <li><a href="./data/SCHEMA.md">SCHEMA.md</a> — 14 paramètres articulatoires</li>
+  <li><a href="./notes/architecture.md">architecture.md</a> — décisions de design</li>
+  <li><a href="./notes/models.md">models.md</a> — catalogue 3D 2026 (NVIDIA, MetaHuman, Avaturn, Eisko, etc.)</li>
+  <li><a href="./notes/references.md">references.md</a> — sources phonétiques + outils + licences</li>
+  <li><a href="./viewer/README.md">viewer/README.md</a> — guide V1</li>
+</ul>
+
+<h2 style="font: 600 18px ui-serif; color: #1c4a52;">Stack</h2>
+
+<ul>
+  <li>Pas de backend — tout client-side, déployable en statique</li>
+  <li>Three.js (CDN jsdelivr) pour le rendu 3D</li>
+  <li>Web Speech API native pour TTS fr-FR (gratuit, offline-capable)</li>
+  <li>Azure Speech SDK optionnel (free tier, ~500k chars/mois)</li>
+  <li>Phonemizer rule-based JS (518 mots lexique fr)</li>
+  <li>Pipeline CDC <code>logara_*</code> pour les morphs articulatoires étendus</li>
+</ul>
+
+</body>
+</html>

@@ -36,7 +36,20 @@ keyframes timeline JSON
 .glb avatar (MetaHuman / Eisko / RPM)
 ```
 
-## Quick start
+## Déploiement public en 5 minutes
+
+Le proto est 100% client-side → GitHub Pages suffit, gratuit, HTTPS automatique.
+
+```bash
+gh repo create phonetic-avatar --public --source=. --push
+# puis Settings → Pages → branch main → /(root) → Save
+```
+
+URL publique : `https://<username>.github.io/phonetic-avatar/`
+
+Détail + alternatives (Cloudflare Pages, Surge, tunnels) : [notes/deploy.md](notes/deploy.md)
+
+## Quick start (local)
 
 ```bash
 # Smoke test — produit la timeline blendshapes pour "papa" en mode pédagogique
