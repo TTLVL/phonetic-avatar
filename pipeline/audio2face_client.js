@@ -28,13 +28,26 @@
 //   etc. — voir notes/models.md pour la table complète
 
 const A2F_PROXY_URL = "ws://localhost:8089/a2f"; // à customiser
-const A2F_TONGUE_TO_LOGARA = {
-  TongueTipUp: "logara_tongueTipUp",
-  TongueTipDown: "logara_tongueTipDown",
-  TongueIn: "logara_tongueRetract",
-  TongueRollUp: "logara_tongueDorsumUp",
-  TongueStretch: "logara_tongueExtended",
-  // … à compléter selon validation orthophonique
+// Mapping NVIDIA tongue blendshapes → morphs logara_* (CDC §6.4).
+// Valeur "_unmapped_v1" = pas de correspondance phonétiquement justifiée pour le français V1
+// (filtré dans _handleMessage pour ne pas polluer les blendshapes envoyés au viewer).
+export const A2F_TONGUE_TO_LOGARA = {
+  TongueTipUp: "logara_tongueTipUp",        // pointe alvéolaire (/t/ /d/ /n/ /l/)
+  TongueTipDown: "logara_tongueTipDown",    // pointe abaissée (repos, /a/ ouvert)
+  TongueTipLeft: "_unmapped_v1",            // latéralité non distinctive en français
+  TongueTipRight: "_unmapped_v1",           // latéralité non distinctive en français
+  TongueRollUp: "logara_tongueDorsumUp",    // dos relevé (palatales /j/ /i/, vélaires /k/ /g/)
+  TongueRollDown: "logara_tongueGroove",    // creux central (sifflantes /s/ /z/)
+  TongueRollLeft: "_unmapped_v1",           // pas de morph fr (geste latéral hors scope)
+  TongueRollRight: "_unmapped_v1",          // pas de morph fr (geste latéral hors scope)
+  TongueUp: "logara_tongueDorsumUp",        // élévation globale du dorsum
+  TongueDown: "logara_tongueTipDown",       // langue basse (repos, /a/)
+  TongueLeft: "_unmapped_v1",               // latéralité non distinctive en français
+  TongueRight: "_unmapped_v1",              // latéralité non distinctive en français
+  TongueIn: "logara_tongueRetract",         // rétraction chuintante (/ʃ/ /ʒ/, uvulaire /ʁ/)
+  TongueStretch: "logara_tongueExtended",   // extension pédagogique (mode démo)
+  TongueWide: "_unmapped_v1",               // étalement transverse hors scope V1
+  TongueNarrow: "logara_tongueGroove",      // pincement → sillon central (sifflantes)
 };
 
 export class Audio2FaceClient {
@@ -61,11 +74,14 @@ export class Audio2FaceClient {
     if (typeof data === "string") {
       const msg = JSON.parse(data);
       if (msg.type === "frame" && this.onFrame) {
-        // Map les blendshapes étendus vers logara_*
+        // Map les blendshapes étendus vers logara_*.
+        // Les cibles "_unmapped_v1" sont retirées du flux (pas de morph fr correspondant).
         const bs = { ...msg.blendshapes };
         for (const [a2fName, logaraName] of Object.entries(A2F_TONGUE_TO_LOGARA)) {
           if (a2fName in bs) {
-            bs[logaraName] = bs[a2fName];
+            if (logaraName !== "_unmapped_v1") {
+              bs[logaraName] = bs[a2fName];
+            }
             delete bs[a2fName];
           }
         }
