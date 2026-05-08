@@ -301,6 +301,7 @@ export const LEXICON = {
   "puis": ["p","H","i"],
   "fais-moi": ["f","E","m","w","a"],
 };
+// === FIN LEXICON ===
 
 const PHONEME_KEYS = new Set([
   "i","e","E","a","A","O","o","u","y","2","9","@",
@@ -311,6 +312,29 @@ const PHONEME_KEYS = new Set([
   "f","v","s","z","S","Z",
   "l","R",
 ]);
+
+// Phonèmes vocaliques : utilisés pour détecter une voyelle initiale
+// dans le mot suivant (déclencheur d'élision schwa).
+const VOWEL_PHONEMES = new Set([
+  "i","e","E","a","A","O","o","u","y","2","9","@",
+  "a~","e~","o~","9~",
+]);
+
+// Pronoms sujets pluriels qui déclenchent le -ent muet en 3e p. pluriel.
+const PLURAL_SUBJECT_PRONOUNS = new Set(["ils","elles"]);
+
+// Mots-outils susceptibles d'élision schwa devant voyelle.
+// Mappage : forme avec schwa → forme élidée (consonne seule).
+const SCHWA_ELIDABLE = {
+  "le": ["l"],
+  "de": ["d"],
+  "me": ["m"],
+  "te": ["t"],
+  "se": ["s"],
+  "je": ["Z"],
+  "que": ["k"],
+  "ne": ["n"],
+};
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tokenisation : produire la liste des phonèmes depuis une string interne
@@ -445,6 +469,48 @@ function phonemizeWord(word) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
+// Helpers contextuels (règles algorithmiques au niveau phrase)
+// ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * Phonémise un mot isolé (lexique d'abord, sinon règles).
+ * Utilisé par les helpers de contexte pour examiner le mot suivant
+ * sans dupliquer la logique LEXICON-then-rules.
+ */
+function lookupPhonemes(word) {
+  return LEXICON[word] || phonemizeWord(word);
+}
+
+/**
+ * Détecte si le mot suivant déclenche une élision schwa (commence par
+ * un phonème vocalique). Utilise la phonémisation effective du mot pour
+ * couvrir le `h` muet ("le homme" → /lOm/) sans table d'exceptions.
+ */
+function startsWithVowelSound(word) {
+  if (!word) return false;
+  // Si le mot contient une apostrophe, on ne regarde que la première partie
+  // élidée (qui débute toujours par une consonne) — donc pas de voyelle.
+  if (word.includes("'")) return false;
+  const ph = lookupPhonemes(word);
+  return ph.length > 0 && VOWEL_PHONEMES.has(ph[0]);
+}
+
+/**
+ * Tente de phonémiser un mot finissant par "-ent" comme une 3e personne
+ * du pluriel (terminaison muette). Astuce : on remplace "-ent" par "-e"
+ * pour réutiliser la machinerie de phonemizeWord (le `e` final est déjà
+ * traité comme muet, et la consonne finale est conservée). Retourne null
+ * si le mot ne finit pas par "ent" ou s'il est déjà dans le LEXICON
+ * (cas "parlent", "mangent" : confiance au LEXICON).
+ */
+function phonemizeAsThirdPersonPlural(word) {
+  if (LEXICON[word]) return null;
+  if (!word.endsWith("ent") || word.length <= 3) return null;
+  const stem = word.slice(0, -3) + "e";
+  return phonemizeWord(stem);
+}
+
+// ─────────────────────────────────────────────────────────────────────────
 // API publique : phonemize d'une phrase complète
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -470,6 +536,20 @@ export function phonemize(text) {
   const out = [];
   tokens.forEach((tok, idx) => {
     let word = tok.word;
+
+    // Règle contextuelle 1 : élision schwa devant voyelle.
+    // Mots-outils "le, de, me, te, se, je, que, ne" → consonne seule
+    // si le mot suivant commence par un son vocalique.
+    if (SCHWA_ELIDABLE[word]) {
+      const next = tokens[idx + 1];
+      if (next && startsWithVowelSound(next.word)) {
+        for (const p of SCHWA_ELIDABLE[word]) {
+          out.push({ phoneme: p, wordIndex: idx, char_start: tok.start, char_end: tok.end });
+        }
+        return;
+      }
+    }
+
     // Gestion apostrophe : "l'arbre" → "l" + "arbre"
     if (word.includes("'")) {
       const parts = word.split("'");
@@ -491,7 +571,7 @@ export function phonemize(text) {
         // Reste du mot (après l'apostrophe) : phonemize normalement
         const rest = parts.slice(1).join("'"); // au cas où multiple
         if (rest) {
-          const restPhonemes = LEXICON[rest] || phonemizeWord(rest);
+          const restPhonemes = lookupPhonemes(rest);
           for (const p of restPhonemes) {
             out.push({ phoneme: p, wordIndex: idx, char_start: tok.start + first.length + 1, char_end: tok.end });
           }
@@ -499,11 +579,19 @@ export function phonemize(text) {
         return;
       }
     }
-    // Cherche dans le lexique d'abord
-    let phonemes = LEXICON[word];
-    if (!phonemes) {
-      phonemes = phonemizeWord(word);
+
+    // Règle contextuelle 2 : -ent muet en 3e personne du pluriel.
+    // Activée si le token précédent est "ils"/"elles" ET le mot finit
+    // par "ent" ET n'est pas déjà géré par le LEXICON.
+    let phonemes = null;
+    const prev = tokens[idx - 1];
+    if (prev && PLURAL_SUBJECT_PRONOUNS.has(prev.word)) {
+      const candidate = phonemizeAsThirdPersonPlural(word);
+      if (candidate) phonemes = candidate;
     }
+
+    // Sinon, fallback standard : lexique puis règles.
+    if (!phonemes) phonemes = lookupPhonemes(word);
     for (const p of phonemes) {
       out.push({ phoneme: p, wordIndex: idx, char_start: tok.start, char_end: tok.end });
     }
