@@ -2518,7 +2518,18 @@ function restoreSettings() {
       renderModelCard(m);
     }
   }
-  if (s.pipelineMode && s.pipelineMode !== "audio2face") {
+  if (s.pipelineMode === "audio2face") {
+    console.warn('[viewer] pipelineMode "audio2face" filtré au restore — A2F-3D nécessite serveur GPU NVIDIA.');
+    const box = document.getElementById('error-box');
+    if (box) {
+      const notice = document.createElement('div');
+      notice.style.cssText = 'background:#fff4e0;color:var(--ink-1);padding:8px;border-radius:4px;margin:8px 0;font-size:11px;';
+      notice.textContent = 'Mode A2F-3D non disponible dans cette build (stub). Retour en mode Local. Voir notes/models.md pour activer A2F.';
+      box.appendChild(notice);
+      const removeNotice = function () { notice.remove(); };
+      setTimeout(removeNotice, 5000);
+    }
+  } else if (s.pipelineMode) {
     setPipelineMode(s.pipelineMode);
   }
 }
