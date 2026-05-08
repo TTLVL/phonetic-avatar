@@ -93,6 +93,30 @@
       }
     },
     {
+      "name": "tip_low_rest",
+      "comment": "Pointe basse contre incisives inférieures pour voyelles ouvertes (/a/ /ɑ/) et occlusives vélaires (/k/ /g/) où la langue descend.",
+      "condition": "tongue_tip_height <= 0.30 AND tongue_dorsum_height >= 0.10",
+      "actions": {
+        "set": { "logara_tongueTipDown": 0.7 }
+      }
+    },
+    {
+      "name": "hard_plosive_closure",
+      "comment": "Plosives sourdes (/p/ /t/ /k/) ont un sceau labial/lingual plus strict que les sonores. Activé par lip_closure haut + voicing nul.",
+      "condition": "lip_closure >= 0.7 AND voicing == 0",
+      "actions": {
+        "add": { "logara_lipsHardClose": 1.0 }
+      }
+    },
+    {
+      "name": "breath_rest_pose",
+      "comment": "Pose de repos respiratoire — tous params articulatoires faibles. V1 : approximation statique sur frames de silence, faute de signal temporel.",
+      "condition": "jaw_open <= 0.10 AND lip_closure <= 0.10 AND tongue_tip_height <= 0.10 AND tongue_dorsum_height <= 0.10",
+      "actions": {
+        "set": { "logara_breathRest": 0.6 }
+      }
+    },
+    {
       "name": "avoid_mouthClose_bug",
       "comment": "Le morph ARKit mouthClose distord le visage en duck-beak (bug connu cf. CDC § 6.3). On utilise EXCLUSIVEMENT logara_lipPressTight pour la fermeture, mouthClose reste à 0.",
       "condition": "always",
