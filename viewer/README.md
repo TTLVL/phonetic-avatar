@@ -30,7 +30,7 @@ Imports `.glb` perso : drag-drop dans la zone canvas ou bouton "Importer .glb…
 ### 1. **Local** (Web Speech API, défaut)
 - 100% navigateur, gratuit, offline si voix locale disponible
 - fr-FR : Hortense (Win), Sylvie/Brigitte (Edge Neural), Amélie/Thomas (Mac)
-- Phonemizer FR rule-based maison (pipeline/g2p_fr.js, lexique 518 mots)
+- Phonemizer FR rule-based maison (pipeline/g2p_fr.js, lexique ~1399 mots après extension U1)
 - Animation pilotée par notre table `phoneme_to_articulation.json` + `articulation_to_blendshapes.json`
 - Exagération paramétrique fonctionne pleinement (×1.0 à ×2.5)
 
@@ -43,9 +43,10 @@ Imports `.glb` perso : drag-drop dans la zone canvas ou bouton "Importer .glb…
 - Clé stockée en `localStorage` (base64, en clair côté machine — ne pas utiliser en prod ainsi)
 - **Limite** : ne peut pas piloter les morphs `logara_*` (Azure ne sort que les 52 ARKit). Notre exagération par-paramètre est désactivée en mode Azure.
 
-### 3. **A2F-3D** (NVIDIA Audio2Face-3D NIM, stub)
-- Pas activé par défaut. Demande un serveur GPU NVIDIA + bridge backend (cf. `pipeline/audio2face_client.js`).
-- Quand activé : 52 ARKit + 16 tongue blendshapes étendus (TongueTipUp, TongueIn, TongueRollUp…) → précision articulatoire française maximale.
+### 3. **A2F-3D** (NVIDIA Audio2Face-3D NIM, stub avec feedback structuré)
+- Stub avec wiring propre — le bouton reste désactivé MAIS au clic affiche un message structuré dans la card (plus de popup `alert()` depuis U12) précisant les pré-requis : (1) NIM Docker GPU côté serveur, (2) proxy à `A2F_PROXY_URL`. Voir `pipeline/audio2face_client.js`.
+- Requiert serveur GPU NVIDIA + bridge backend pour activation réelle.
+- Quand activé : 52 ARKit + 16 tongue blendshapes étendus (TongueTipUp, TongueIn, TongueRollUp…) → précision articulatoire française maximale. Mapping A2F→logara complet (16/16) post-U6 dans `pipeline/audio2face_client.js`.
 
 ## Outils d'évaluation
 
@@ -101,12 +102,22 @@ Les morphs **requis non présents** dans le modèle apparaissent **surlignés ro
 6. **Faire parler en mode Azure** (si configuré) pour comparer la qualité prosodique cloud vs local
 7. **Décider** : (a) ce modèle suffit, (b) injecter les morphs manquants via Blender, (c) commander un modèle conforme CDC
 
-## Limites V1
+## Limites V1.1 réelles
 
-- **Pipeline `logara_*` désactivé en mode Azure** : Azure ne sort que les 52 ARKit. Notre extension `logara_tongueUvular` etc. n'est pas pilotée. Pour V2 (A2F-3D), les 16 tongue blendshapes NVIDIA seront mappés vers `logara_*`.
-- **Phonemizer FR à ~85% de précision** sur vocabulaire courant (lexique 518 mots). Pour la prod, remplacer par eSpeak NG WASM ou Lexique 3 complet.
-- **A/B comparison** : pas implémentée (charger 2 modèles côte à côte). Workaround : ouvrir 2 onglets browser.
-- **Audio2Face-3D** : stub uniquement. Activation requiert serveur GPU NVIDIA + Docker + bridge backend.
+- **Pipeline `logara_*` désactivé en mode Azure** : Azure ne sort que les 52 ARKit. Notre extension `logara_tongueUvular` etc. n'est pas pilotée. Pour V2 (A2F-3D), les 16 tongue blendshapes NVIDIA sont mappés vers `logara_*` (mapping complet post-U6 dans `pipeline/audio2face_client.js`).
+- **Phonemizer FR** : lexique ~1399 mots après extension U1. Précision réelle à valider sur jeu de test, voir `pipeline/test_g2p_fr.mjs` (post-U3). Pour la prod, remplacer par eSpeak NG WASM ou Lexique 3 complet reste l'option robuste.
+- **A/B comparison** : disponible sur `viewer/ab.html` (V1.1, post-U13) — Local vs Azure même phrase, deux canvases côte à côte avec audio synchronisé.
+- **Audio2Face-3D** : stub avec wiring propre — requiert NIM+GPU pour activation. Le bouton est désactivé et affiche un message structuré au clic (plus de popup `alert()`).
+
+## Validation orthophonique
+
+Le protocole de validation phonéticienne est documenté dans [`notes/validation_protocol.md`](../notes/validation_protocol.md) (V1.1, post-U14) : objectifs de session, 37 phonèmes × Borel-Maisonny, fiche de scoring binaire et textuel, critères d'acceptation chiffrés.
+
+Pour générer une grille imprimable des 37 phonèmes (params + IPA + emplacement de scoring vide) à confronter avec un orthophoniste :
+
+```powershell
+python pipeline/gen_grille.py --output grille.html
+```
 
 ## Roadmap (cf. notes/models.md pour le détail)
 
