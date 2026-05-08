@@ -115,6 +115,18 @@ Critères d'acceptation :
 
 À implémenter dans `viewer/index.html` — afficher chaque phonème, capturer un screenshot, comparer aux 81 renders attendus du CDC § 11.1.
 
+## Règles non-linéaires (V1.1)
+
+Trois règles ajoutées dans `articulation_to_blendshapes.json > non_linear_rules` couvrent les morphs `logara_*` requis qui n'avaient pas de mapping linéaire évident.
+
+| Règle | Cible | Conditions | Phonèmes typiques |
+|---|---|---|---|
+| `tip_low_rest` | `logara_tongueTipDown` | `tongue_tip_height ≤ 0.30` ET `tongue_dorsum_height ≥ 0.10` | /a/ /ɑ/ (voyelles ouvertes), /k/ /g/ (vélaires) où la pointe descend |
+| `hard_plosive_closure` | `logara_lipsHardClose` | `lip_closure ≥ 0.7` ET `voicing == 0` | /p/ /t/ /k/ (plosives sourdes — sceau plus strict que les sonores /b/ /d/ /g/) |
+| `breath_rest_pose` | `logara_breathRest` | tous params ≤ 0.10 (`jaw_open`, `lip_closure`, `tongue_tip_height`, `tongue_dorsum_height`) | frames de silence inter-phonémique (approximation V1, sans signal temporel) |
+
+Limites V1 : la fonction JS `articulationToBlendshapes` du viewer hardcode actuellement les règles non-linéaires au lieu d'itérer sur le JSON. Les nouvelles règles sont déclaratives — elles documentent l'intention. L'évaluation effective dépendra de l'extraction du driver en module ESM (cf. plan U9-bis) qui pourra parser les actions `set`/`add`/`suppress`/`clamp_max`. Les expressions arithmétiques dans les valeurs (ex : `"1 - tongue_tip_height * 3.33"`) ne sont pas supportées en V1.1 ; toutes les nouvelles règles utilisent des valeurs scalaires fixes.
+
 ## Roadmap des paramètres
 
 V0.1 (ce document) : 14 params couvrant le français standard.
