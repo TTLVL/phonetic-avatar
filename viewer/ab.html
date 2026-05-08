@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>phonetic-avatar — A/B Local vs Azure</title>
+<style>
+  :root {
+    --paper: #fbf8f1;
+    --paper-2: #f3eee2;
+    --ink: #1a1a18;
+    --ink-3: #6a6557;
+    --line: #e4ddc9;
+    --teal: #1c4a52;
+    --terra: #c75a3c;
+    --moss: #5e6f47;
+    --success: #4a7a5a;
+    --ochre: #c98a2b;
+    --danger: #b04a32;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  header {
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 156px;
+  }
+  header .title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  header h1 {
+    font: 600 18px ui-serif, Georgia, serif;
+    margin: 0;
+    color: var(--teal);
+  }
+  header .sub { color: var(--ink-3); font-size: 12px; }
+  header a { color: var(--teal); text-decoration: none; font-size: 12px; }
+  header a:hover { text-decoration: underline; }
+
+  .control-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .control-bar textarea {
+    flex: 1;
+    min-height: 38px;
+    max-height: 38px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+    background: white;
+    color: var(--ink);
+    resize: none;
+  }
+  .control-bar select {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 12px;
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+    min-width: 220px;
+  }
+  .control-bar button {
+    font: inherit;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: white;
+    cursor: pointer;
+  }
+  .control-bar .speak-btn {
+    background: var(--teal);
+    color: white;
+    border-color: var(--teal);
+    font-weight: 600;
+  }
+  .control-bar .speak-btn:hover { background: #163a40; }
+  .control-bar .speak-btn:disabled { opacity: 0.6; cursor: wait; }
+  .control-bar .stop-btn { background: var(--danger); color: white; border-color: var(--danger); }
+  .control-bar .export-btn { background: var(--ochre); color: white; border-color: var(--ochre); }
+  .control-bar .export-btn:hover { background: #a87122; }
+
+  .secondary-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .secondary-bar audio { height: 28px; flex: 1; min-width: 280px; }
+  .secondary-bar .azure-status {
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+  .azure-status.ok { background: #e0efe6; color: var(--success); }
+  .azure-status.err { background: #fae6df; color: var(--danger); }
+  .azure-status.idle { background: var(--paper-2); color: var(--ink-3); }
+
+  main {
+    height: calc(100vh - 156px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    background: var(--line);
+    padding: 2px;
+  }
+
+  .pane {
+    background: var(--paper);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .pane-header {
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--line);
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .pane-header .label {
+    font: 600 13px ui-serif, Georgia, serif;
+    color: var(--teal);
+  }
+  .pane-header.azure .label { color: var(--terra); }
+  .pane-header .meta {
+    color: var(--ink-3);
+    font-size: 11px;
+    margin-left: auto;
+  }
+  .pane canvas {
+    flex: 1;
+    width: 100%;
+    height: auto;
+    display: block;
+    background: linear-gradient(180deg, #f3eee2 0%, #e8e0c8 100%);
+  }
+
+  .conformity-bar {
+    background: var(--paper-2);
+    border-top: 1px solid var(--line);
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .conformity-bar .score {
+    font: 600 13px ui-serif, Georgia, serif;
+    padding: 1px 8px;
+    border-radius: 3px;
+  }
+  .conformity-bar .score.full { background: #e0efe6; color: var(--success); }
+  .conformity-bar .score.partial { background: #f3e3bd; color: var(--ochre); }
+  .conformity-bar .score.empty { background: #fae6df; color: var(--danger); }
+  .conformity-bar .score.idle { background: var(--paper); color: var(--ink-3); }
+  .conformity-bar .progress {
+    flex: 1;
+    height: 6px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .conformity-bar .progress-fill {
+    height: 100%;
+    background: var(--teal);
+    width: 0;
+    transition: width 0.05s linear;
+  }
+  .pane.azure .progress-fill { background: var(--terra); }
+
+  .err-toast {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    background: #fae6df;
+    color: var(--danger);
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    max-width: 360px;
+    display: none;
+    z-index: 10;
+  }
+  .err-toast.active { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-row">
+    <h1>phonetic-avatar — A/B Local vs Azure</h1>
+    <span class="sub">même phrase, même modèle, audio synchronisé</span>
+    <a href="../" style="margin-left: auto">retour landing</a>
+    <a href="./" style="margin-left: 8px">viewer simple</a>
+    <a href="./compare.html" style="margin-left: 8px">multi-modèles</a>
+  </div>
+
+  <div class="control-bar">
+    <select id="model-select"></select>
+    <textarea id="speech-text">Bonjour, je m'appelle Logara.</textarea>
+    <button class="speak-btn" id="play-btn">Lancer A/B</button>
+    <button class="stop-btn" id="stop-btn">Stop</button>
+    <button class="export-btn" id="export-btn" title="Exporte la timeline JSON (Local + Azure + audio)">Exporter timeline JSON</button>
+  </div>
+
+  <div class="secondary-bar">
+    <span>Audio master :</span>
+    <audio id="master-audio" controls preload="auto"></audio>
+    <span>Azure :</span>
+    <span class="azure-status idle" id="azure-status">non testé</span>
+    <span style="margin-left:auto">Pipeline Local : Web Speech (animation seule, audio muet) · Azure : viseme_blendshapes + MP3</span>
+  </div>
+</header>
+
+<main>
+  <div class="pane local" id="pane-local">
+    <div class="pane-header local">
+      <span class="label">Local · Web Speech + g2p_fr</span>
+      <span class="meta" id="local-meta">—</span>
+    </div>
+    <canvas id="canvas-local"></canvas>
+    <div class="conformity-bar">
+      <span>Conformité :</span>
+      <span class="score idle" id="local-score">—</span>
+      <div class="progress"><div class="progress-fill" id="local-progress"></div></div>
+    </div>
+  </div>
+  <div class="pane azure" id="pane-azure">
+    <div class="pane-header azure">
+      <span class="label">Azure · viseme_blendshapes</span>
+      <span class="meta" id="azure-meta">—</span>
+    </div>
+    <canvas id="canvas-azure"></canvas>
+    <div class="conformity-bar">
+      <span>Conformité :</span>
+      <span class="score idle" id="azure-score">—</span>
+      <div class="progress"><div class="progress-fill" id="azure-progress"></div></div>
+    </div>
+  </div>
+</main>
+
+<div class="err-toast" id="err-toast"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+// ──────────────────────────────────────────────────────────────
+//  viewer/ab.html — comparaison A/B Local vs Azure
+//  Même modèle, même phrase, audio Azure synchronisé sur les 2 colonnes.
+//  TODO: utiliser viewer/lib/avatar-driver.js après merge U9-bis
+//        (fillParams, applyExaggeration, articulationToBlendshapes,
+//         lerpBlendshapes, buildKeyframes — dupliqués depuis viewer/index.html).
+// ──────────────────────────────────────────────────────────────
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { phonemize } from '../pipeline/g2p_fr.js';
+
+const THREE_VERSION = '0.169.0';
+const TRANSCODER_BASE = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/libs/basis/`;
+const DRACO_BASE = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/libs/draco/gltf/`;
+
+// ───────────── catalogue (copié depuis viewer/index.html) ─────────────
+
+const MODELS_CATALOG = [
+  { id: "brunette",  label: "Brunette · TalkingHead",   file: "./models/brunette.glb" },
+  { id: "avaturn",   label: "Avaturn · TalkingHead",     file: "./models/avaturn.glb" },
+  { id: "avatarsdk", label: "AvatarSDK · TalkingHead",   file: "./models/avatarsdk.glb" },
+  { id: "facecap",   label: "facecap · Three.js",        file: "./models/facecap.glb" },
+];
+
+// ───────────── conformité (copié depuis viewer/index.html) ─────────────
+
+const REQUIRED_ARKIT = [
+  "browDownLeft","browDownRight","browInnerUp","browOuterUpLeft","browOuterUpRight",
+  "eyeBlinkLeft","eyeBlinkRight","eyeLookDownLeft","eyeLookDownRight","eyeLookInLeft",
+  "eyeLookInRight","eyeLookOutLeft","eyeLookOutRight","eyeLookUpLeft","eyeLookUpRight",
+  "eyeSquintLeft","eyeSquintRight","eyeWideLeft","eyeWideRight",
+  "cheekPuff","cheekSquintLeft","cheekSquintRight",
+  "noseSneerLeft","noseSneerRight",
+  "jawForward","jawLeft","jawRight","jawOpen",
+  "mouthClose","mouthFunnel","mouthPucker","mouthLeft","mouthRight",
+  "mouthSmileLeft","mouthSmileRight","mouthFrownLeft","mouthFrownRight",
+  "mouthDimpleLeft","mouthDimpleRight","mouthStretchLeft","mouthStretchRight",
+  "mouthRollLower","mouthRollUpper","mouthShrugLower","mouthShrugUpper",
+  "mouthPressLeft","mouthPressRight",
+  "mouthLowerDownLeft","mouthLowerDownRight","mouthUpperUpLeft","mouthUpperUpRight",
+  "tongueOut",
+];
+
+const REQUIRED_LOGARA = [
+  "logara_tongueTipUp","logara_tongueTipDown","logara_tongueDorsumUp",
+  "logara_tongueUvular","logara_tongueRetract","logara_tongueGroove",
+  "logara_tonguePalatal","logara_tongueExtended",
+  "logara_velumLift","logara_velumLower",
+  "logara_lipPressTight","logara_lipBite",
+  "logara_lipsHardClose","logara_breathRest",
+];
+
+// ───────────── pipeline params (copié depuis viewer/index.html) ─────────────
+
+const ALL_PARAMS = [
+  "jaw_open", "lip_protrusion", "lip_rounding", "lip_spread",
+  "lip_closure", "lip_bite",
+  "tongue_tip_height", "tongue_tip_advance",
+  "tongue_dorsum_height", "tongue_dorsum_backness",
+  "tongue_groove", "tongue_extended",
+  "velum_lower", "voicing",
+];
+
+// 55 noms ARKit dans l'ordre Azure speech viseme_blendshapes
+const AZURE_BLENDSHAPE_ORDER = [
+  "eyeBlinkLeft","eyeLookDownLeft","eyeLookInLeft","eyeLookOutLeft","eyeLookUpLeft","eyeSquintLeft","eyeWideLeft",
+  "eyeBlinkRight","eyeLookDownRight","eyeLookInRight","eyeLookOutRight","eyeLookUpRight","eyeSquintRight","eyeWideRight",
+  "jawForward","jawLeft","jawRight","jawOpen",
+  "mouthClose","mouthFunnel","mouthPucker","mouthLeft","mouthRight",
+  "mouthSmileLeft","mouthSmileRight","mouthFrownLeft","mouthFrownRight",
+  "mouthDimpleLeft","mouthDimpleRight","mouthStretchLeft","mouthStretchRight",
+  "mouthRollLower","mouthRollUpper","mouthShrugLower","mouthShrugUpper",
+  "mouthPressLeft","mouthPressRight","mouthLowerDownLeft","mouthLowerDownRight","mouthUpperUpLeft","mouthUpperUpRight",
+  "browDownLeft","browDownRight","browInnerUp","browOuterUpLeft","browOuterUpRight",
+  "cheekPuff","cheekSquintLeft","cheekSquintRight",
+  "noseSneerLeft","noseSneerRight","tongueOut",
+  "HeadRoll","HeadPitch","HeadYaw",
+];
+
+// ───────────── data + state ─────────────
+
+const STORAGE_KEY = "phonetic-avatar.settings.v1";
+const SettingsStore = {
+  load() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; }
+  },
+};
+
+let articulation = null;
+let blendmap = null;
+
+const azureCfg = { key: "", region: "", voice: "fr-FR-DeniseNeural", sdk: null };
+
+// État de chaque colonne. `timeline` est un tableau [{time_ms, blendshapes}]
+// produit soit par buildLocalTimeline (keyframes phonèmes, easing cosine)
+// soit par buildAzureTimeline (frames 60 fps, interpolation linéaire).
+function makeSlot(side, easing) {
+  return {
+    side,
+    easing,
+    canvas: null,
+    renderer: null,
+    scene: null,
+    camera: null,
+    controls: null,
+    gltfLoader: null,
+    root: null,
+    meshes: [],
+    detected: new Set(),
+    blendshapes: {},
+    timeline: [],
+    rafId: null,
+  };
+}
+
+const slotLocal = makeSlot('local', 'cosine');
+const slotAzure = makeSlot('azure', 'linear');
+
+let lastTimeline = null; // {local: keyframes, azure: frames, audio_url, text, model, generated_at}
+
+// ───────────── pipeline JS (port depuis viewer/index.html lignes 978-1022) ─────────────
+// TODO: utiliser viewer/lib/avatar-driver.js après merge U9-bis
+
+function fillParams(sparse) {
+  const out = {};
+  for (const p of ALL_PARAMS) out[p] = +(sparse[p] ?? 0);
+  return out;
+}
+
+function applyExaggeration(params, factor, policy) {
+  const out = { ...params };
+  for (const k of policy.clamp_to_max_1 || []) out[k] = Math.min(1.0, out[k] ?? 0);
+  for (const k of policy.soft_clamp_at_1_5 || []) out[k] = Math.min(1.5, (out[k] ?? 0) * factor);
+  for (const k of policy.free_exaggeration || []) out[k] = (out[k] ?? 0) * factor;
+  return out;
+}
+
+function articulationToBlendshapes(params, blendmap) {
+  const out = {};
+  for (const [param, contributions] of Object.entries(blendmap.linear_map)) {
+    const v = params[param] ?? 0;
+    for (const [shape, coef] of Object.entries(contributions)) {
+      if (shape.startsWith("_")) continue;
+      out[shape] = (out[shape] ?? 0) + v * coef;
+    }
+  }
+  const dh = params.tongue_dorsum_height ?? 0;
+  const db = params.tongue_dorsum_backness ?? 0;
+  const th = params.tongue_tip_height ?? 0;
+  const ta = params.tongue_tip_advance ?? 0;
+  const vel = params.velum_lower ?? 0;
+  const cl = params.lip_closure ?? 0;
+  if (dh >= 0.6 && db >= 0.90) {
+    out.logara_tongueUvular = dh;
+    delete out.logara_tongueDorsumUp;
+  }
+  if (dh >= 0.7 && db <= 0.30) {
+    out.logara_tonguePalatal = Math.max(out.logara_tonguePalatal ?? 0, dh);
+  }
+  if (th >= 0.4 && th <= 0.7 && ta <= 0.5) {
+    out.logara_tongueRetract = Math.max(out.logara_tongueRetract ?? 0, 0.7);
+  }
+  out.logara_velumLift = Math.max(0, 1 - 2 * vel);
+  if (cl >= 0.8) out.jawOpen = Math.min(out.jawOpen ?? 0, 0.10);
+  out.mouthClose = 0;
+  for (const k in out) out[k] = Math.max(0, Math.min(1, out[k]));
+  return out;
+}
+
+function buildKeyframes(phonemesTimed, exaggeration) {
+  const policy = blendmap.exaggeration_policy;
+  const keyframes = [];
+  const restParams = fillParams(articulation.rest_pose.params);
+  const restBlends = articulationToBlendshapes(restParams, blendmap);
+  keyframes.push({ time_ms: 0, blendshapes: restBlends, phoneme: "_rest" });
+  for (const p of phonemesTimed) {
+    const entry = articulation.phonemes[p.phoneme];
+    if (!entry) continue;
+    const t_peak = (p.start_ms + p.end_ms) / 2;
+    let params = fillParams(entry.params);
+    params = applyExaggeration(params, exaggeration, policy);
+    const blends = articulationToBlendshapes(params, blendmap);
+    keyframes.push({ time_ms: t_peak, blendshapes: blends, phoneme: p.phoneme, ipa: entry.ipa });
+  }
+  if (phonemesTimed.length > 0) {
+    const lastEnd = phonemesTimed[phonemesTimed.length - 1].end_ms;
+    keyframes.push({ time_ms: lastEnd + 150, blendshapes: restBlends, phoneme: "_rest" });
+  }
+  return keyframes;
+}
+
+// Interpole les blendshapes d'une timeline [{time_ms, blendshapes}] à `elapsedMs`.
+// `easing`: "cosine" pour les keyframes phonèmes du Local (transitions
+// lentes entre 4-10 keyframes par seconde), "linear" pour Azure qui livre
+// déjà 60 fps de frames serrées et n'a pas besoin d'easing supplémentaire.
+function interpolateTimeline(elapsedMs, timeline, easing = "linear") {
+  if (!timeline.length) return {};
+  if (elapsedMs <= timeline[0].time_ms) return timeline[0].blendshapes;
+  if (elapsedMs >= timeline[timeline.length - 1].time_ms) return timeline[timeline.length - 1].blendshapes;
+  let prev = timeline[0], next = timeline[1];
+  for (let i = 0; i < timeline.length - 1; i++) {
+    if (timeline[i].time_ms <= elapsedMs && timeline[i + 1].time_ms >= elapsedMs) {
+      prev = timeline[i]; next = timeline[i + 1]; break;
+    }
+  }
+  const span = next.time_ms - prev.time_ms;
+  if (span <= 0) return prev.blendshapes;
+  const alpha_lin = (elapsedMs - prev.time_ms) / span;
+  const alpha = easing === "cosine" ? (1 - Math.cos(Math.PI * alpha_lin)) / 2 : alpha_lin;
+  const all = new Set([...Object.keys(prev.blendshapes), ...Object.keys(next.blendshapes)]);
+  const out = {};
+  for (const k of all) {
+    out[k] = (prev.blendshapes[k] || 0) * (1 - alpha) + (next.blendshapes[k] || 0) * alpha;
+  }
+  return out;
+}
+
+// ───────────── Three.js — initialisation par slot ─────────────
+
+function initSlot3D(slot, canvasId) {
+  const canvas = document.getElementById(canvasId);
+  slot.canvas = canvas;
+  slot.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  slot.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  slot.renderer.outputColorSpace = THREE.SRGBColorSpace;
+  slot.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  slot.renderer.toneMappingExposure = 1.0;
+
+  slot.scene = new THREE.Scene();
+  slot.scene.background = null;
+
+  slot.camera = new THREE.PerspectiveCamera(28, 1, 0.001, 100);
+  slot.camera.position.set(0, 1.65, 0.6);
+
+  slot.controls = new OrbitControls(slot.camera, canvas);
+  slot.controls.target.set(0, 1.65, 0);
+  slot.controls.enableDamping = true;
+  slot.controls.dampingFactor = 0.08;
+
+  const pmrem = new THREE.PMREMGenerator(slot.renderer);
+  slot.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  const ktx2 = new KTX2Loader().setTranscoderPath(TRANSCODER_BASE).detectSupport(slot.renderer);
+  const draco = new DRACOLoader().setDecoderPath(DRACO_BASE);
+  slot.gltfLoader = new GLTFLoader();
+  slot.gltfLoader.setKTX2Loader(ktx2);
+  slot.gltfLoader.setDRACOLoader(draco);
+  slot.gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+
+  const key = new THREE.DirectionalLight(0xfff5e6, 1.6);
+  key.position.set(0.7, 1.4, 1.0);
+  slot.scene.add(key);
+  const fill = new THREE.DirectionalLight(0xe6f0ff, 0.6);
+  fill.position.set(-0.8, 0.6, 0.5);
+  slot.scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.4);
+  rim.position.set(0, 0.5, -1.0);
+  slot.scene.add(rim);
+
+  resizeSlot(slot);
+}
+
+function resizeSlot(slot) {
+  const r = slot.canvas.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  slot.renderer.setSize(r.width, r.height, false);
+  slot.camera.aspect = r.width / r.height;
+  slot.camera.updateProjectionMatrix();
+}
+
+function applyBlendshapesToSlot(slot) {
+  if (!slot.meshes.length || !slot.blendshapes) return;
+  for (const mesh of slot.meshes) {
+    const dict = mesh.morphTargetDictionary;
+    const inf = mesh.morphTargetInfluences;
+    if (!dict || !inf) continue;
+    for (const [name, value] of Object.entries(slot.blendshapes)) {
+      if (name in dict) inf[dict[name]] = value;
+    }
+  }
+}
+
+function animateAll() {
+  requestAnimationFrame(animateAll);
+  for (const slot of [slotLocal, slotAzure]) {
+    if (!slot.renderer) continue;
+    slot.controls?.update();
+    applyBlendshapesToSlot(slot);
+    slot.renderer.render(slot.scene, slot.camera);
+  }
+}
+
+async function loadGLBToSlot(slot, source, name = "modèle") {
+  const meta = document.getElementById(`${slot.side}-meta`);
+  meta.textContent = "chargement…";
+  if (!slot.gltfLoader) {
+    showError("GLTFLoader pas initialisé");
+    return;
+  }
+  let gltf;
+  try {
+    if (typeof source === 'string') {
+      gltf = await slot.gltfLoader.loadAsync(source);
+    } else {
+      gltf = await new Promise((resolve, reject) => slot.gltfLoader.parse(source, '', resolve, reject));
+    }
+  } catch (e) {
+    meta.textContent = "erreur";
+    showError(`Chargement ${slot.side} échoué: ${e.message}`);
+    return;
+  }
+  if (slot.root) slot.scene.remove(slot.root);
+  slot.root = gltf.scene;
+  slot.scene.add(slot.root);
+
+  const box = new THREE.Box3().setFromObject(slot.root);
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z);
+  slot.controls.target.copy(center);
+  slot.camera.position.set(center.x, center.y + maxDim * 0.05, center.z + maxDim * 1.6);
+  slot.camera.near = maxDim / 1000;
+  slot.camera.far = maxDim * 100;
+  slot.camera.updateProjectionMatrix();
+  slot.controls.update();
+
+  slot.meshes = [];
+  slot.detected = new Set();
+  slot.root.traverse((obj) => {
+    if (obj.isMesh && obj.morphTargetDictionary) {
+      slot.meshes.push(obj);
+      for (const n in obj.morphTargetDictionary) slot.detected.add(n);
+    }
+  });
+
+  meta.textContent = `${name} · ${slot.meshes.length} mesh${slot.meshes.length > 1 ? 'es' : ''} · ${slot.detected.size} morphs`;
+  updateConformity(slot);
+}
+
+// ───────────── conformité (calcul inline, copié depuis viewer/index.html) ─────────────
+
+function updateConformity(slot) {
+  const arkitFound = REQUIRED_ARKIT.filter(m => slot.detected.has(m));
+  const logaraFound = REQUIRED_LOGARA.filter(m => slot.detected.has(m));
+  const totalReq = REQUIRED_ARKIT.length + REQUIRED_LOGARA.length;
+  const totalFound = arkitFound.length + logaraFound.length;
+  const score = totalReq > 0 ? Math.round(100 * totalFound / totalReq) : 0;
+
+  let cls = "empty";
+  if (score >= 95) cls = "full";
+  else if (score >= 50) cls = "partial";
+
+  const el = document.getElementById(`${slot.side}-score`);
+  el.className = `score ${cls}`;
+  el.textContent = `${score}% · ARKit ${arkitFound.length}/${REQUIRED_ARKIT.length} · logara_* ${logaraFound.length}/${REQUIRED_LOGARA.length}`;
+}
+
+// ───────────── pipeline Local : animation muette ─────────────
+//
+// Génère les keyframes via la pipeline articulatoire mais NE déclenche PAS
+// SpeechSynthesisUtterance (audio Web Speech). Le son est porté par le
+// <audio> master qui joue le MP3 Azure. La fonction ne fait que calculer
+// la timeline ; le RAF qui la consomme démarre quand l'audio play.
+
+function buildLocalTimeline(text, rate = 0.85, exag = 1.0) {
+  const items = phonemize(text);
+  if (!items.length) return [];
+  const baseDur = articulation.default_durations_ms;
+  let cursor = 60; // décalage de démarrage cohérent avec viewer/index.html
+  const phonemesTimed = items.map((it, idx) => {
+    const entry = articulation.phonemes[it.phoneme];
+    const baseMs = entry ? (baseDur[entry.type] || 80) : 60;
+    const dur = baseMs / rate;
+    const item = { phoneme: it.phoneme, wordIndex: it.wordIndex, idx, start_ms: cursor, end_ms: cursor + dur };
+    cursor += dur;
+    return item;
+  });
+  return buildKeyframes(phonemesTimed, exag);
+}
+
+// ───────────── pipeline Azure : MP3 + viseme_blendshapes ─────────────
+//
+// On utilise un PullAudioOutputStream (ou plus simple : on récupère le MP3
+// depuis result.audioData et on construit un Blob URL pour <audio>).
+// Pendant la synthèse on accumule les frames de visemeReceived.
+// On RETOURNE seulement quand tout est prêt (audio + frames) pour pouvoir
+// démarrer les 2 animations en même temps via audio.play().
+
+async function loadAzureSDK() {
+  if (azureCfg.sdk) return azureCfg.sdk;
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.40.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle.js";
+    script.onload = () => { azureCfg.sdk = window.SpeechSDK; resolve(window.SpeechSDK); };
+    script.onerror = () => reject(new Error("Impossible de charger le SDK Azure"));
+    document.head.appendChild(script);
+  });
+}
+
+function setAzureStatus(text, klass) {
+  const el = document.getElementById("azure-status");
+  el.textContent = text;
+  el.className = `azure-status ${klass}`;
+}
+
+async function buildAzureTimeline(text) {
+  if (!azureCfg.key || !azureCfg.region) {
+    setAzureStatus("clé/région manquante (configurer dans le viewer principal)", "err");
+    throw new Error("Azure non configuré");
+  }
+  setAzureStatus("chargement SDK…", "idle");
+  const SDK = await loadAzureSDK();
+
+  setAzureStatus("synthèse en cours…", "idle");
+  const config = SDK.SpeechConfig.fromSubscription(azureCfg.key, azureCfg.region);
+  config.speechSynthesisVoiceName = azureCfg.voice;
+  config.speechSynthesisOutputFormat = SDK.SpeechSynthesisOutputFormat.Audio16Khz32KBitRateMonoMp3;
+
+  const synthesizer = new SDK.SpeechSynthesizer(config);
+  const frames = [];
+
+  synthesizer.visemeReceived = (s, e) => {
+    try {
+      const data = JSON.parse(e.animation);
+      const fi = data.FrameIndex || 0;
+      const arr2d = data.BlendShapes || [];
+      arr2d.forEach((arr, k) => {
+        const t = (fi + k) * (1000 / 60);
+        const blendshapes = {};
+        for (let i = 0; i < AZURE_BLENDSHAPE_ORDER.length && i < arr.length; i++) {
+          blendshapes[AZURE_BLENDSHAPE_ORDER[i]] = arr[i];
+        }
+        blendshapes.mouthClose = 0;
+        frames.push({ time_ms: t, blendshapes });
+      });
+    } catch (err) { /* ignore parse errors */ }
+  };
+
+  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="fr-FR">
+    <voice name="${config.speechSynthesisVoiceName}">
+      <mstts:viseme type="FacialExpression"/>
+      ${text.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+    </voice>
+  </speak>`;
+
+  const result = await new Promise((resolve, reject) => {
+    synthesizer.speakSsmlAsync(ssml, (r) => resolve(r), (err) => reject(err));
+  });
+
+  let audioUrl = null;
+  if (result.reason === SDK.ResultReason.SynthesizingAudioCompleted) {
+    const blob = new Blob([result.audioData], { type: "audio/mpeg" });
+    audioUrl = URL.createObjectURL(blob);
+    setAzureStatus(`OK ${frames.length} frames · ${(result.audioData.byteLength / 1024).toFixed(1)} KB`, "ok");
+  } else if (result.reason === SDK.ResultReason.Canceled) {
+    const cancellation = SDK.CancellationDetails.fromResult(result);
+    setAzureStatus("erreur: " + cancellation.errorDetails, "err");
+    throw new Error(cancellation.errorDetails);
+  }
+  synthesizer.close();
+  frames.sort((a, b) => a.time_ms - b.time_ms);
+  return { frames, audioUrl };
+}
+
+// ───────────── lecture A/B synchronisée ─────────────
+
+let isPlaying = false;
+
+function restPose() {
+  const restParams = fillParams(articulation.rest_pose.params);
+  return articulationToBlendshapes(restParams, blendmap);
+}
+
+function stopAll() {
+  isPlaying = false;
+  const rest = (articulation && blendmap) ? restPose() : {};
+  for (const slot of [slotLocal, slotAzure]) {
+    if (slot.rafId) cancelAnimationFrame(slot.rafId);
+    slot.rafId = null;
+    slot.blendshapes = rest;
+    document.getElementById(`${slot.side}-progress`).style.width = "0%";
+  }
+  const audio = document.getElementById("master-audio");
+  audio.pause();
+  audio.currentTime = 0;
+  document.getElementById("play-btn").disabled = false;
+}
+
+async function launchAB() {
+  if (!articulation || !blendmap) {
+    showError("données phonétiques pas chargées");
+    return;
+  }
+  const text = document.getElementById("speech-text").value.trim();
+  if (!text) return;
+
+  stopAll();
+  isPlaying = true;
+  const playBtn = document.getElementById("play-btn");
+  playBtn.disabled = true;
+
+  // Build local (synchrone) en parallèle de la demande Azure (réseau).
+  slotLocal.timeline = buildLocalTimeline(text);
+
+  let azureTl;
+  try {
+    azureTl = await buildAzureTimeline(text);
+  } catch (e) {
+    showError("Azure: " + e.message);
+    isPlaying = false;
+    playBtn.disabled = false;
+    return;
+  }
+  slotAzure.timeline = azureTl.frames;
+
+  lastTimeline = {
+    local: slotLocal.timeline,
+    azure: slotAzure.timeline,
+    audio_url: azureTl.audioUrl,
+    text,
+    model: document.getElementById("model-select").value,
+    generated_at: new Date().toISOString(),
+  };
+
+  const audio = document.getElementById("master-audio");
+  audio.src = azureTl.audioUrl;
+  audio.currentTime = 0;
+
+  function makeTick(slot) {
+    return function tick() {
+      if (!isPlaying) return;
+      const t = audio.currentTime * 1000;
+      slot.blendshapes = interpolateTimeline(t, slot.timeline, slot.easing);
+      const totalMs = slot.timeline.length ? slot.timeline[slot.timeline.length - 1].time_ms : 1;
+      document.getElementById(`${slot.side}-progress`).style.width =
+        Math.min(100, (t / totalMs) * 100) + "%";
+      slot.rafId = requestAnimationFrame(tick);
+    };
+  }
+
+  audio.onended = () => {
+    isPlaying = false;
+    playBtn.disabled = false;
+    for (const slot of [slotLocal, slotAzure]) {
+      if (slot.rafId) cancelAnimationFrame(slot.rafId);
+      slot.rafId = null;
+      document.getElementById(`${slot.side}-progress`).style.width = "100%";
+    }
+    setTimeout(() => {
+      if (!isPlaying) {
+        const rest = restPose();
+        slotLocal.blendshapes = rest;
+        slotAzure.blendshapes = rest;
+      }
+    }, 200);
+  };
+
+  try {
+    await audio.play();
+  } catch (e) {
+    showError("audio.play() refusé: " + e.message);
+    isPlaying = false;
+    playBtn.disabled = false;
+    return;
+  }
+  slotLocal.rafId = requestAnimationFrame(makeTick(slotLocal));
+  slotAzure.rafId = requestAnimationFrame(makeTick(slotAzure));
+}
+
+// ───────────── export ─────────────
+
+function exportTimelineJson() {
+  if (!lastTimeline) {
+    showError("Aucune timeline. Lance d'abord l'A/B.");
+    return;
+  }
+  const blob = new Blob([JSON.stringify(lastTimeline, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ab-timeline-${Date.now()}.json`;
+  a.click();
+}
+
+// ───────────── catalogue + UI ─────────────
+
+function buildModelSelect() {
+  const sel = document.getElementById("model-select");
+  sel.innerHTML = "";
+  for (const m of MODELS_CATALOG) {
+    const o = document.createElement("option");
+    o.value = m.id;
+    o.textContent = m.label;
+    sel.appendChild(o);
+  }
+  // sélection par défaut depuis settings, sinon premier
+  const stored = SettingsStore.load();
+  const defaultId = MODELS_CATALOG.find(m => m.id === stored.modelId)?.id || MODELS_CATALOG[0].id;
+  sel.value = defaultId;
+  sel.addEventListener("change", () => loadModelToBoth(sel.value));
+}
+
+async function loadModelToBoth(id) {
+  const m = MODELS_CATALOG.find(x => x.id === id);
+  if (!m) return;
+  await Promise.all([
+    loadGLBToSlot(slotLocal, m.file, m.label),
+    loadGLBToSlot(slotAzure, m.file, m.label),
+  ]);
+}
+
+function showError(msg) {
+  const el = document.getElementById("err-toast");
+  el.textContent = msg;
+  el.classList.add("active");
+  setTimeout(() => el.classList.remove("active"), 5000);
+  console.warn("[ab]", msg);
+}
+
+function loadAzureFromSettings() {
+  const s = SettingsStore.load();
+  if (s.azureKey) {
+    try { azureCfg.key = atob(s.azureKey); } catch { azureCfg.key = ""; }
+  }
+  if (s.azureRegion) azureCfg.region = s.azureRegion;
+  if (s.azureVoice) azureCfg.voice = s.azureVoice;
+  if (azureCfg.key && azureCfg.region) {
+    setAzureStatus(`clé chargée (${azureCfg.region})`, "idle");
+  } else {
+    setAzureStatus("non configuré — viewer principal → Azure", "err");
+  }
+}
+
+// ───────────── init ─────────────
+
+async function loadData() {
+  try {
+    [articulation, blendmap] = await Promise.all([
+      fetch("../data/phoneme_to_articulation.json").then(r => r.json()),
+      fetch("../data/articulation_to_blendshapes.json").then(r => r.json()),
+    ]);
+  } catch (e) {
+    showError("JSON load failed. python -m http.server requis. " + e.message);
+    return false;
+  }
+  const rest = restPose();
+  slotLocal.blendshapes = rest;
+  slotAzure.blendshapes = rest;
+  return true;
+}
+
+function bindControls() {
+  document.getElementById("play-btn").addEventListener("click", launchAB);
+  document.getElementById("stop-btn").addEventListener("click", stopAll);
+  document.getElementById("export-btn").addEventListener("click", exportTimelineJson);
+  document.getElementById("speech-text").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      launchAB();
+    }
+  });
+  window.addEventListener("resize", () => {
+    resizeSlot(slotLocal);
+    resizeSlot(slotAzure);
+  });
+}
+
+(async function init() {
+  initSlot3D(slotLocal, "canvas-local");
+  initSlot3D(slotAzure, "canvas-azure");
+  animateAll();
+  buildModelSelect();
+  bindControls();
+  loadAzureFromSettings();
+  if (!(await loadData())) return;
+  await loadModelToBoth(document.getElementById("model-select").value);
+})();
+</script>
+
+</body>
+</html>
