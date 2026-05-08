@@ -93,9 +93,10 @@ phonetic-avatar/
 | **V0.1** — Viewer charge un .glb tiers (facecap, RPM) | ⏭ |
 | **V0.2** — Vraie intégration TTS fr-FR + aligneur (Whisper / MFA) | ⏭ |
 | **V1** — Validation phonéticienne avec orthophoniste, itération sur la table | ⏭ |
+| **V1.1** — Consolidation : lexique G2P étendu (~1399 mots), fix `--demo all --densify`, A2F mapping complet (16/16), 14/14 morphs `logara_*`, refactor `avatar-driver.js`, A/B viewer, protocole de validation orthophonique | ✅ cible (PRs U1–U14) |
 | **V2** — Intégration au repo Logara (module `avatar/` côté dashboard + iOS) | ⏭ |
 
-**Statut actuel** : table phonétique `0.1.0-draft` non validée par orthophoniste — les valeurs sont basées sur la phonétique articulatoire académique (Léon, Wioland, IPA), à confronter aux planches Borel-Maisonny avant prod.
+**Statut actuel** : table phonétique `0.1.1-draft` (post-U7) — les valeurs restent basées sur la phonétique articulatoire académique (Léon, Wioland, IPA), à confronter aux planches Borel-Maisonny via le protocole `notes/validation_protocol.md` (post-U14) avant prod.
 
 ## Décisions importantes
 

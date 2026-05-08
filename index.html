@@ -72,6 +72,12 @@
   <span class="meta">4 modèles côte à côte, audio centralisé</span>
 </div>
 
+<div class="card">
+  <span class="badge">V1.1</span>
+  <a href="./viewer/ab.html">Comparaison A/B Local vs Azure</a>
+  <span class="meta">deux canvases, audio synchronisé, même phrase</span>
+</div>
+
 <hr/>
 
 <h2 style="font: 600 18px ui-serif; color: #1c4a52;">Documentation</h2>
@@ -82,6 +88,7 @@
   <li><a href="./notes/architecture.md">architecture.md</a> — décisions de design</li>
   <li><a href="./notes/models.md">models.md</a> — catalogue 3D 2026 (NVIDIA, MetaHuman, Avaturn, Eisko, etc.)</li>
   <li><a href="./notes/references.md">references.md</a> — sources phonétiques + outils + licences</li>
+  <li><a href="./notes/validation_protocol.md">validation_protocol.md</a> — protocole de validation orthophonique (V1.1)</li>
   <li><a href="./viewer/README.md">viewer/README.md</a> — guide V1</li>
 </ul>
 
@@ -92,7 +99,7 @@
   <li>Three.js (CDN jsdelivr) pour le rendu 3D</li>
   <li>Web Speech API native pour TTS fr-FR (gratuit, offline-capable)</li>
   <li>Azure Speech SDK optionnel (free tier, ~500k chars/mois)</li>
-  <li>Phonemizer rule-based JS (518 mots lexique fr)</li>
+  <li>Phonemizer rule-based JS (1399 mots lexique fr, post-U1)</li>
   <li>Pipeline CDC <code>logara_*</code> pour les morphs articulatoires étendus</li>
 </ul>
 
