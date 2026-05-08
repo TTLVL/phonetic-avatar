@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0-draft",
+  "version": "0.1.1-draft",
   "description": "Mapping des 14 paramètres articulatoires vers les blendshapes ARKit (52) + extension logara_* (14). Couvre 80% des cas via une matrice linéaire ; les combinaisons non-orthogonales (uvulaire, palatal, retract) sont résolues par règles côté pipeline.",
   "target_morph_set": "ARKit 52 standard + logara_* (CDC_MODELE_3D.md § 6.4)",
   "linear_map": {
@@ -38,10 +38,6 @@
     },
     "tongue_groove": {
       "logara_tongueGroove": 1.0
-    },
-    "tongue_extended": {
-      "logara_tongueExtended": 1.0,
-      "tongueOut": 0.6
     },
     "velum_lower": {
       "logara_velumLower": 1.0
