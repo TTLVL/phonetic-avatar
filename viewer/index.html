@@ -891,6 +891,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { phonemize } from '../pipeline/g2p_fr.js';
+import { Audio2FaceClient, A2F_TONGUE_TO_LOGARA } from '../pipeline/audio2face_client.js';
+
+// Slot pour client A2F V2 — non connecté en V1.1 (aucun proxy local)
+window.__a2f_client = null;
 
 const THREE_VERSION = '0.169.0';
 const TRANSCODER_BASE = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/libs/basis/`;
@@ -1902,7 +1906,20 @@ const AZURE_BLENDSHAPE_ORDER = [
 
 function setPipelineMode(mode) {
   if (mode === "audio2face") {
-    alert("Mode Audio2Face-3D nécessite un serveur GPU NVIDIA + bridge backend. Pas activable depuis le client seul. Voir notes/models.md.");
+    const box = document.getElementById("error-box");
+    if (box) {
+      box.innerHTML = `<div class="a2f-info">
+  <strong>Audio2Face-3D — non actif</strong>
+  <p>Pour activer ce pipeline, il faut :</p>
+  <ol>
+    <li>Stand up le NIM A2F-3D côté serveur (Docker, GPU NVIDIA RTX 30+)</li>
+    <li>Pointer <code>A2F_PROXY_URL</code> dans <code>pipeline/audio2face_client.js</code> vers le proxy</li>
+    <li>Recharger le viewer et réessayer</li>
+  </ol>
+  <p>Détails : <a href="../notes/models.md#audio2face-3d">notes/models.md</a></p>
+</div>`;
+    }
+    setPipelineMode("webspeech");
     return;
   }
   SPEECH_PIPELINE.mode = mode;
