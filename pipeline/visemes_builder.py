@@ -204,6 +204,8 @@ def main():
             word: build_keyframes(phonemes_from_durations(seq), args.exaggeration)
             for word, seq in DEMOS.items()
         }
+        if args.densify:
+            result = {word: densify(kf, args.fps) for word, kf in result.items()}
     elif args.demo:
         seq = phonemes_from_durations(DEMOS[args.demo])
         result = build_keyframes(seq, args.exaggeration)
