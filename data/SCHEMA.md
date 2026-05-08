@@ -119,7 +119,13 @@ Critères d'acceptation :
 
 V0.1 (ce document) : 14 params couvrant le français standard.
 
+V0.1.1 — note `tongue_extended` :
+- Le param `tongue_extended` reste déclaré dans `params_order` pour compatibilité keyframes (toujours sérialisé à 0 par les phonèmes français standard).
+- Son mapping vers `logara_tongueExtended` + `tongueOut` a été retiré du `linear_map` de `articulation_to_blendshapes.json` car aucun phonème fr ne l'active.
+- Réservé pour mode démo pédagogique en V0.2, activable manuellement par geste explicite (orthophoniste qui montre une langue tirée), hors phonétique standard fr.
+
 V0.2 (envisagé) :
+- Réintégrer `tongue_extended` → `logara_tongueExtended` dans `linear_map` quand le mode démo pédagogique sera câblé côté UI.
 - `tongue_lateral_groove` (0..1) pour /l/ vs /ɫ/ (anglais sombre)
 - `pharynx_constrict` (0..1) pour les emphatiques arabes (extension multilingue)
 - `aspiration` (0..1) pour /pʰ tʰ kʰ/ (anglais)

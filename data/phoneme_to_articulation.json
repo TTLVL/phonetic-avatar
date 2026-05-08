@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0-draft",
+  "version": "0.1.1-draft",
   "language": "fr-FR",
   "validation_status": "DRAFT — valeurs basées sur phonétique articulatoire académique, NON validées par orthophoniste clinicien",
   "convention": {
@@ -118,7 +118,7 @@
     "e~": {
       "ipa": "ɛ̃", "example": "in", "type": "vowel_nasal",
       "description": "antérieure mi-ouverte nasalisée",
-      "params": { "jaw_open": 0.45, "lip_spread": 0.10, "tongue_dorsum_height": 0.45, "tongue_dorsum_backness": 0.30, "velum_lower": 1.0, "voicing": 1 }
+      "params": { "jaw_open": 0.45, "lip_spread": 0.15, "tongue_dorsum_height": 0.45, "tongue_dorsum_backness": 0.30, "velum_lower": 1.0, "voicing": 1 }
     },
     "o~": {
       "ipa": "ɔ̃", "example": "on", "type": "vowel_nasal",
