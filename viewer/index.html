@@ -891,6 +891,14 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { phonemize } from '../pipeline/g2p_fr.js';
+import {
+  ALL_PARAMS,
+  fillParams,
+  applyExaggeration,
+  articulationToBlendshapes,
+  lerpBlendshapes,
+  buildKeyframesFromTimed,
+} from './lib/avatar-driver.js';
 
 const THREE_VERSION = '0.169.0';
 const TRANSCODER_BASE = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/libs/basis/`;
@@ -899,15 +907,6 @@ const DRACO_BASE = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples
 console.log('[viewer] modules loaded');
 
 // ───────────── constantes ─────────────
-
-const ALL_PARAMS = [
-  "jaw_open", "lip_protrusion", "lip_rounding", "lip_spread",
-  "lip_closure", "lip_bite",
-  "tongue_tip_height", "tongue_tip_advance",
-  "tongue_dorsum_height", "tongue_dorsum_backness",
-  "tongue_groove", "tongue_extended",
-  "velum_lower", "voicing",
-];
 
 const REQUIRED_ARKIT = [
   "browDownLeft","browDownRight","browInnerUp","browOuterUpLeft","browOuterUpRight",
@@ -971,54 +970,6 @@ async function loadData() {
     document.getElementById("error-box").innerHTML =
       `<div class="err">JSON load failed. Servir via <code>python -m http.server</code> dans <code>phonetic-avatar/</code>. ${e.message}</div>`;
   }
-}
-
-// ───────────── pipeline (port JS) ─────────────
-
-function fillParams(sparse) {
-  const out = {};
-  for (const p of ALL_PARAMS) out[p] = +(sparse[p] ?? 0);
-  return out;
-}
-
-function applyExaggeration(params, factor, policy) {
-  const out = { ...params };
-  for (const k of policy.clamp_to_max_1 || []) out[k] = Math.min(1.0, out[k] ?? 0);
-  for (const k of policy.soft_clamp_at_1_5 || []) out[k] = Math.min(1.5, (out[k] ?? 0) * factor);
-  for (const k of policy.free_exaggeration || []) out[k] = (out[k] ?? 0) * factor;
-  return out;
-}
-
-function articulationToBlendshapes(params, blendmap) {
-  const out = {};
-  for (const [param, contributions] of Object.entries(blendmap.linear_map)) {
-    const v = params[param] ?? 0;
-    for (const [shape, coef] of Object.entries(contributions)) {
-      if (shape.startsWith("_")) continue;
-      out[shape] = (out[shape] ?? 0) + v * coef;
-    }
-  }
-  const dh = params.tongue_dorsum_height ?? 0;
-  const db = params.tongue_dorsum_backness ?? 0;
-  const th = params.tongue_tip_height ?? 0;
-  const ta = params.tongue_tip_advance ?? 0;
-  const vel = params.velum_lower ?? 0;
-  const cl = params.lip_closure ?? 0;
-  if (dh >= 0.6 && db >= 0.90) {
-    out.logara_tongueUvular = dh;
-    delete out.logara_tongueDorsumUp;
-  }
-  if (dh >= 0.7 && db <= 0.30) {
-    out.logara_tonguePalatal = Math.max(out.logara_tonguePalatal ?? 0, dh);
-  }
-  if (th >= 0.4 && th <= 0.7 && ta <= 0.5) {
-    out.logara_tongueRetract = Math.max(out.logara_tongueRetract ?? 0, 0.7);
-  }
-  out.logara_velumLift = Math.max(0, 1 - 2 * vel);
-  if (cl >= 0.8) out.jawOpen = Math.min(out.jawOpen ?? 0, 0.10);
-  out.mouthClose = 0;
-  for (const k in out) out[k] = Math.max(0, Math.min(1, out[k]));
-  return out;
 }
 
 // ───────────── 3D setup ─────────────
@@ -1561,40 +1512,11 @@ const EXAMPLES = [
   { label: "Bonsoir madame, merci beaucoup.", short: false },
 ];
 
-function buildKeyframesFromTimed(phonemesTimed, exaggeration) {
-  const policy = blendmap.exaggeration_policy;
-  const keyframes = [];
-
-  // Keyframe rest au début
-  const restParams = fillParams(articulation.rest_pose.params);
-  const restBlends = articulationToBlendshapes(restParams, blendmap);
-  keyframes.push({ time_ms: 0, blendshapes: restBlends, phoneme: "_rest" });
-
-  for (const p of phonemesTimed) {
-    const entry = articulation.phonemes[p.phoneme];
-    if (!entry) continue;
-    const t_peak = (p.start_ms + p.end_ms) / 2;
-    let params = fillParams(entry.params);
-    params = applyExaggeration(params, exaggeration, policy);
-    const blends = articulationToBlendshapes(params, blendmap);
-    keyframes.push({ time_ms: t_peak, blendshapes: blends, phoneme: p.phoneme, ipa: entry.ipa, idx: p.idx });
-  }
-
-  // Rest à la fin
-  if (phonemesTimed.length > 0) {
-    const lastEnd = phonemesTimed[phonemesTimed.length - 1].end_ms;
-    keyframes.push({ time_ms: lastEnd + 150, blendshapes: restBlends, phoneme: "_rest" });
-  }
-
-  return keyframes;
-}
-
-function lerpBlendshapes(elapsedMs, keyframes) {
+// Bracket-find dans une liste de keyframes triés par time_ms, puis cosine ease via lerpBlendshapes(a, b, t).
+function sampleKeyframes(elapsedMs, keyframes) {
   if (!keyframes.length) return {};
   if (elapsedMs <= keyframes[0].time_ms) return keyframes[0].blendshapes;
   if (elapsedMs >= keyframes[keyframes.length - 1].time_ms) return keyframes[keyframes.length - 1].blendshapes;
-
-  // Trouver l'intervalle
   let prev = keyframes[0], next = keyframes[1];
   for (let i = 0; i < keyframes.length - 1; i++) {
     if (keyframes[i].time_ms <= elapsedMs && keyframes[i + 1].time_ms >= elapsedMs) {
@@ -1603,14 +1525,8 @@ function lerpBlendshapes(elapsedMs, keyframes) {
   }
   const span = next.time_ms - prev.time_ms;
   if (span <= 0) return prev.blendshapes;
-  const alpha_lin = (elapsedMs - prev.time_ms) / span;
-  const alpha = (1 - Math.cos(Math.PI * alpha_lin)) / 2;
-  const all = new Set([...Object.keys(prev.blendshapes), ...Object.keys(next.blendshapes)]);
-  const out = {};
-  for (const k of all) {
-    out[k] = (prev.blendshapes[k] || 0) * (1 - alpha) + (next.blendshapes[k] || 0) * alpha;
-  }
-  return out;
+  const t = (elapsedMs - prev.time_ms) / span;
+  return lerpBlendshapes(prev.blendshapes, next.blendshapes, t);
 }
 
 function buildPhonemeBar(phonemesTimed) {
@@ -1691,7 +1607,7 @@ function speak(text, opts = {}) {
   const totalDurationMs = cursor + 200;
 
   // 4. Build keyframes avec exag actuelle
-  const keyframes = buildKeyframesFromTimed(phonemesTimed, exag);
+  const keyframes = buildKeyframesFromTimed(phonemesTimed, articulation, blendmap, exag);
   lastBuiltTimeline = { keyframes, phonemesTimed, totalDurationMs, generated_at: new Date().toISOString(), text };
 
   // 5. Construit la phoneme bar visuelle
@@ -1732,7 +1648,7 @@ function speak(text, opts = {}) {
     const elapsed = performance.now() - speechState.startTime;
     const tl = speechState.pendingTimeline;
     if (!tl) return;
-    const blended = lerpBlendshapes(elapsed, tl.keyframes);
+    const blended = sampleKeyframes(elapsed, tl.keyframes);
     currentBlendshapes = blended;
     updatePhonemeBarHighlight(tl.phonemesTimed, elapsed);
     const pct = Math.min(100, (elapsed / tl.totalDurationMs) * 100);
